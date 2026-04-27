@@ -42,7 +42,10 @@ def handle_global_error(e):
 @api_bp.route('/task/<task_id>/status', methods=['GET'])
 def poll_task(task_id):
     """查询异步任务状态，毫秒级响应，不占线程资源"""
-    return jsonify(task_mgr.get_status(task_id, owner=_get_owner()))
+    status_data = task_mgr.get_status(task_id, owner=_get_owner())
+    if status_data.get("status") == "not_found":
+        return jsonify(status_data), 404
+    return jsonify(status_data)
 
 # 历史记录路由
 @api_bp.route('/history', methods=['GET'])
@@ -270,7 +273,7 @@ def submit_simulation_api():
                     if user_opts_str != ex_opts_str:
                         continue
                     is_dup = True
-                    print(f"⚠️ [跳过入库] 模拟考试题目已存在 ID: {ex.id}")
+                    print(f" [跳过入库] 模拟考试题目已存在 ID: {ex.id}")
                     break
             
             if not is_dup:

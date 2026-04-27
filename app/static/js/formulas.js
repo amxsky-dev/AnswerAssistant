@@ -4,7 +4,7 @@
 const FormulaManager = {
     state: {
         category: '',
-        grade: '', 
+        grade: '',
         keyword: '',
         page: 1,
         perPage: 12,
@@ -26,7 +26,7 @@ const FormulaManager = {
             this.state.modal = new bootstrap.Modal(el);
         }
     },
-    
+
     // 初始化 Gemini 搜索框组件
     initGeminiSearch() {
         if (typeof GeminiSearch !== 'undefined') {
@@ -41,7 +41,7 @@ const FormulaManager = {
                     this.loadFormulas(true);
                 }
             });
-            
+
             // AI 按钮点击时同步状态
             const aiBtn = document.getElementById('geminiAiToggle');
             if (aiBtn) {
@@ -63,12 +63,12 @@ const FormulaManager = {
         this.state.page = 1;
         this.state.hasMore = true;
         // 保持语义搜索状态，不重置 isSemantic
-        
+
         // 更新 Tab 样式 
         document.querySelectorAll('#formulaTabs .nav-link').forEach(btn => btn.classList.remove('active'));
-        const tabId = cat === '' ? 'tab-all' : 
-                      cat === '数学' ? 'tab-math' :
-                      cat === '物理' ? 'tab-physics' : 'tab-chemistry';
+        const tabId = cat === '' ? 'tab-all' :
+            cat === '数学' ? 'tab-math' :
+                cat === '物理' ? 'tab-physics' : 'tab-chemistry';
         document.getElementById(tabId)?.classList.add('active');
 
         this.loadFormulas(true);
@@ -83,7 +83,7 @@ const FormulaManager = {
 
         // 更新 Chips 样式
         const gradeMap = {'': 'grade-all', '小学': 'grade-primary', '初中': 'grade-junior', '高中': 'grade-high', '大学': 'grade-univ'};
-        
+
         // 重置所有按钮样式
         Object.values(gradeMap).forEach(id => {
             const btn = document.getElementById(id);
@@ -118,7 +118,7 @@ const FormulaManager = {
         if (this.state.isLoading) return;
         const container = document.getElementById('formulaList');
         const loadMoreBtn = document.getElementById('loadMoreContainer');
-        
+
         if (reset) {
             container.innerHTML = '<div class="loading-spinner"><div class="spinner-border text-primary"></div></div>';
             loadMoreBtn.style.display = 'none';
@@ -133,7 +133,7 @@ const FormulaManager = {
                 const res = await fetch('/api/formulas/search', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ 
+                    body: JSON.stringify({
                         query: this.state.keyword,
                         category: this.state.category,
                         grade: this.state.grade
@@ -194,7 +194,7 @@ const FormulaManager = {
     // 渲染列表
     renderList(formulas) {
         const container = document.getElementById('formulaList');
-        
+
         const html = formulas.map(f => {
             const displayLatex = this.cleanLatex(f.latex || f.formula);
             return `
@@ -231,7 +231,7 @@ const FormulaManager = {
         try {
             const res = await fetch(`/api/formulas/${id}`);
             const json = await res.json();
-            
+
             if (json.success) {
                 const f = json.data;
                 document.getElementById('detailTitle').innerText = f.name;
@@ -239,26 +239,26 @@ const FormulaManager = {
                 document.getElementById('detailGrade').innerText = f.grade || '通用';
                 const tagsContainer = document.getElementById('detailCode'); // ID 保持不变，内容变更
                 if (f.tags && f.tags.length > 0) {
-                   tagsContainer.innerHTML = f.tags.map(t => 
-                       `<span class="badge bg-info-subtle text-info-emphasis me-1 border border-info-subtle">${t}</span>`
-                   ).join('');
+                    tagsContainer.innerHTML = f.tags.map(t =>
+                        `<span class="badge bg-info-subtle text-info-emphasis me-1 border border-info-subtle">${t}</span>`
+                    ).join('');
                 } else {
                     tagsContainer.innerText = '';
                 }
-                
+
                 //  动态设置视频链接
                 const videoBtn = document.getElementById('videoLinkBtn');
                 if (videoBtn) {
-                     // 默认策略：跳转到 Bilibili 搜索该公式
-                     const searchQuery = encodeURIComponent(f.name + ' 公式讲解');
-                     videoBtn.href = `https://search.bilibili.com/all?keyword=${searchQuery}`;
+                    // 默认策略：跳转到 Bilibili 搜索该公式
+                    const searchQuery = encodeURIComponent(f.name + ' 公式讲解');
+                    videoBtn.href = `https://search.bilibili.com/all?keyword=${searchQuery}`;
                 }
 
                 // 渲染 LaTeX 容器
                 const detailLatex = this.cleanLatex(f.latex || f.formula);
                 const latexContainer = document.getElementById('detailLatex');
                 latexContainer.innerText = `$$${detailLatex}$$`;
-                
+
                 // 变量
                 const varsHtml = (f.variables || []).map(v => `
                     <div class="d-flex justify-content-between border-bottom py-2">
@@ -275,11 +275,11 @@ const FormulaManager = {
 
                 // 记录当前 ID
                 this.state.currentFormulaId = id;
-                
+
                 // 重置 Tab 和 AI 内容
                 const firstTabEl = document.querySelector('#detailTabs button:first-child');
                 if(firstTabEl) new bootstrap.Tab(firstTabEl).show();
-                
+
                 document.getElementById('aiResponseArea').innerHTML = `
                     <div class="text-muted text-center py-4">
                         <i class="fas fa-robot fa-2x mb-2 text-secondary opacity-50"></i>
@@ -304,7 +304,7 @@ const FormulaManager = {
     // AI 助手交互
     async askAI(type) {
         if (!this.state.currentFormulaId) return;
-        
+
         const area = document.getElementById('aiResponseArea');
         area.innerHTML = `
             <div class="d-flex justify-content-center align-items-center py-5">
@@ -312,7 +312,7 @@ const FormulaManager = {
                 <span class="text-primary fw-bold">正在讲解中...</span>
             </div>
         `;
-        
+
         try {
             const json = await TaskPoller.submitAndPoll('/api/formulas/explain', {
                 method: 'POST',
@@ -322,10 +322,10 @@ const FormulaManager = {
                     type: type
                 })
             });
-            
+
             if (json.success) {
                 let htmlContent = '';
-                
+
                 const formatMath = (text) => {
                     if (!text) return '';
                     let t = String(text).trim();
@@ -350,16 +350,16 @@ const FormulaManager = {
                         mathBlocks.push(match.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
                         return `@@MATH_BLOCK_${mathBlocks.length - 1}@@`;
                     });
-                    
+
                     let html = typeof window.marked !== 'undefined' ? marked.parse(processedText, { breaks: true }) : processedText;
-                    
+
                     if (html.startsWith('<p>') && html.endsWith('</p>\n')) {
                         const count = (html.match(/<p>/g) || []).length;
                         if (count === 1) html = html.substring(3, html.length - 5);
                     }
                     return html.replace(/@@MATH_BLOCK_(\d+)@@/g, (m, i) => mathBlocks[i]);
                 };
-                
+
                 if (type === 'explain') {
                     // 解析模式：Markdown 渲染
                     htmlContent = formatMath(json.data);
@@ -367,7 +367,7 @@ const FormulaManager = {
                     // 例题模式：结构化展示
                     const q = json.data;
                     const optsHtml = (q.options || []).map(o => `<div class="p-2 border rounded mb-2 bg-white mathjax-process">${formatMath(o)}</div>`).join('');
-                    
+
                     htmlContent = `
                         <div class="card border-success border-opacity-25 mb-3">
                             <div class="card-header bg-success-subtle text-success fw-bold">
@@ -378,7 +378,7 @@ const FormulaManager = {
                                 <div class="mb-3">${optsHtml}</div>
                                 
                                 <div class="alert alert-light border mathjax-process">
-                                    <strong class="d-block mb-1">✅ 答案：</strong> 
+                                    <strong class="d-block mb-1">√ 答案：</strong> 
                                     <div class="mt-2">${formatMath(q.answer)}</div>
                                 </div>
                                 <div class="small text-muted mathjax-process">
@@ -389,9 +389,9 @@ const FormulaManager = {
                         </div>
                     `;
                 }
-                
+
                 area.innerHTML = htmlContent;
-                
+
                 // 渲染公式
                 if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
                     MathJax.typesetPromise([area]);

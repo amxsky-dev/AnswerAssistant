@@ -60,7 +60,7 @@ def fast_db_lookup(question_text, std_query=None):
     match = QuestionBank.query.filter_by(std_q=std_query).first()
 
     if match:
-        print(f"✅ [极速检索] 命中数据库! ID: {match.id}")
+        print(f"√ [极速检索] 命中数据库! ID: {match.id}")
 
         parsed_opts = _parse_options(match.options)
 
@@ -76,7 +76,7 @@ def fast_db_lookup(question_text, std_query=None):
     return None
 
 def solve_pipeline(question_text, options=None, user_id=None):
-    print(f"🔎 正在处理题目: {question_text[:30]}...")
+    print(f"正在处理题目: {question_text[:30]}...")
     # --- 第一步：标准化预处理  ---
     std_q = nlp_engine.standardize_text(question_text)
     #  阶段一：数据库极速精确匹配
@@ -111,7 +111,7 @@ def solve_pipeline(question_text, options=None, user_id=None):
             match_nums = extract_core_numbers(best_match['question'])
 
             if user_nums != match_nums:
-                print(f"⚠️ 拦截误报：数字不匹配，转由 AI 计算")
+                print(f" 拦截误报：数字不匹配，转由 AI 解答")
             else:
                 # 只有数字匹配成功，才定义 match_type 并准备返回
                 is_flip = is_semantically_identical(question_text, best_match['question'])
@@ -128,9 +128,9 @@ def solve_pipeline(question_text, options=None, user_id=None):
                     "options": parsed_opts
                 }
         else:
-            print(f"📉 判定分不足 ({final_score:.4f} < 0.80)，放弃本地结果")
+            print(f"判定分不足 ({final_score:.4f} < 0.80)，放弃本地结果")
         # --- 第三步：AI 兜底解题 ---
-    print("☁️ 正在调用 AI 实时解答...")
+    print("正在调用 AI 实时解答...")
     try:
         ai_res = call_llm(question_text, options)
         ai_category = ai_res.get('category', '其他')
@@ -211,7 +211,7 @@ def save_question_to_db(question, answer, reason, options=None, category='其他
                 if user_opts_str != ex_opts_str:
                     continue
                     
-                print(f"⚠️ [跳过入库] 题目已完全存在 ID: {ex.id} - {question[:20]}...")
+                print(f" [跳过入库] 题目已完全存在 ID: {ex.id} - {question[:20]}...")
                 return ex.id
         
         # 1. 生成向量
@@ -243,9 +243,9 @@ def save_question_to_db(question, answer, reason, options=None, category='其他
             reason=reason,
             options=options
         )
-        print(f"💾 [入库成功] ID: {new_q.id} - {question[:20]}...")
+        print(f"[入库成功] ID: {new_q.id} - {question[:20]}...")
         return new_q.id
     except Exception as e:
         db.session.rollback()
-        print(f"❌ 入库失败: {e}")
+        print(f"× 入库失败: {e}")
         return None

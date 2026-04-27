@@ -67,12 +67,12 @@ const SearchEngine = {
                 return `@@MATH_BLOCK_${mathBlocks.length - 1}@@`;
             });
             let html = typeof marked !== 'undefined' ? marked.parse(processedText, { breaks: true }) : processedText;
-            
+
             if (html.startsWith('<p>') && html.endsWith('</p>\n')) {
                 const count = (html.match(/<p>/g) || []).length;
                 if (count === 1) html = html.substring(3, html.length - 5);
             }
-            
+
             return html.replace(/@@MATH_BLOCK_(\d+)@@/g, (match, index) => mathBlocks[index]);
         };
 
@@ -93,17 +93,31 @@ const SearchEngine = {
         // 3. 错题本按钮逻辑
         const starBtn = document.getElementById('toggleMistakeBtn');
         if (starBtn) {
-            starBtn.id = `mis-btn-${data.id}`;
-            starBtn.onclick = () => Notebook.toggleStatus(data.id, 'mistake');
+            // 每次展示新结果时，先重置为未收藏的默认状态，避免继承上一题的状态
+            starBtn.className = "btn btn-sm btn-outline-secondary ms-2";
+            starBtn.innerHTML = '<i class="far fa-star"></i>';
+            starBtn.title = "加入错题本";
 
+            starBtn.onclick = () => {
+                // 利用页面顶部的退出按钮来判断是否已登录
+                const isLoggedIn = document.querySelector('.btn-logout') !== null;
+                if (!isLoggedIn) {
+                    window.location.href = '/login';
+                    return;
+                }
+                
+                if (!data.id) {
+                    alert('数据未同步，暂无法收藏');
+                    return;
+                }
+                Notebook.toggleStatus(data.id, 'mistake');
+            };
+
+            // 如果后端明确返回已收藏，再点亮按钮
             if (data.is_mistake) {
                 starBtn.className = "btn btn-sm btn-danger ms-2";
                 starBtn.innerHTML = '<i class="fas fa-star"></i>';
                 starBtn.title = "已加入错题本 (点击移除)";
-            } else {
-                starBtn.className = "btn btn-sm btn-outline-secondary ms-2";
-                starBtn.innerHTML = '<i class="far fa-star"></i>';
-                starBtn.title = "加入错题本";
             }
         }
 
@@ -159,9 +173,9 @@ const SearchEngine = {
             }
 
         } catch (error) {
-            console.error("❌ 流程异常:", error);
+            console.error("× 流程异常:", error);
             if (error.message !== "识别失败") {
-                 alert("识别出错了: " + error.message);
+                alert("识别出错了: " + error.message);
             }
         } finally {
             this.updateStatus(false);

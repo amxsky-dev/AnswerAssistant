@@ -39,6 +39,7 @@ stop_all.bat
 # 配置文件/敏感信息
 *.json
 .env
+dissertation/
 # 1. 查看本地修改状态git status
 # 2. 将所有修改的文件添加到暂存区（. 表示所有，也可指定文件如 git add index.html）git add .
 # 3. 提交暂存区文件到本地仓库，-m 后加提交说明（必须写，简洁描述修改内容）git commit -m ""

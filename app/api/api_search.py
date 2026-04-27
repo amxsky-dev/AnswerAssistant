@@ -138,7 +138,7 @@ def solve_image():
                 'is_mistake': last_rec.is_mistake if last_rec else False
             }
         except Exception as e:
-            logging.error(f"❌ [图片搜题] 异常: {e}", exc_info=True)
+            logging.error(f"× [图片搜题] 异常: {e}", exc_info=True)
             raise
         finally:
             if os.path.exists(temp_path): os.remove(temp_path)

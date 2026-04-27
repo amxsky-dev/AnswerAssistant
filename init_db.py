@@ -9,4 +9,4 @@ with app.app_context():
     db.drop_all()
     # 根据最新的 models.py 创建所有新表
     db.create_all()
-    print("✅ 数据库已重新初始化！")
+    print("√ 数据库已重新初始化！")

@@ -97,6 +97,6 @@ if __name__ == '__main__':
     except KeyboardInterrupt:
         print("\n⏹️ 服务器已手动停止")
     except Exception as e:
-        logging.error(f"❌ 服务器致命崩溃并彻底退出: {e}", exc_info=True)
-        print(f"❌ 服务器崩溃。进程已终止。请检查 logs/error.log 或者交由外部服务守护系统重启。")
+        logging.error(f"× 服务器致命崩溃并彻底退出: {e}", exc_info=True)
+        print(f"× 服务器崩溃。进程已终止。请检查 logs/error.log 或者交由外部服务守护系统重启。")
         exit(1)

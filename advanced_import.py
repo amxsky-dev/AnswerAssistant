@@ -83,7 +83,7 @@ def clean_and_import(file_path):
         )
 
         # 第三阶段：组合数据并批量入库
-        print(f"💾 正在写入数据库...")
+        print(f"正在写入数据库...")
         question_objs = []
         for i, data in enumerate(prep_data):
             new_q = QuestionBank(
@@ -97,14 +97,14 @@ def clean_and_import(file_path):
             question_objs.append(new_q)
         db.session.bulk_save_objects(question_objs)
         db.session.commit()
-        print(f"✅ 导入成功！共录入 {len(question_objs)} 条题目。")
+        print(f"√ 导入成功！共录入 {len(question_objs)} 条题目。")
 
 
 if __name__ == "__main__":
-    # 删除旧的 app.db (确保 schema 更新)
-    db_path = "data/app.db"
-    if os.path.exists(db_path):
-        os.remove(db_path)
-        print(f"🗑️ 已删除旧数据库: {db_path}")
+    # 为了防止清除刚才导入的数据，这里注释掉删除旧 db 的操作
+    # db_path = "data/app.db"
+    # if os.path.exists(db_path):
+    #     os.remove(db_path)
+    #     print(f"🗑️ 已删除旧数据库: {db_path}")
         
-    clean_and_import("data/4.xlsx")
+    clean_and_import("data/3.xlsx")

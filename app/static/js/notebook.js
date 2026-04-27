@@ -57,9 +57,9 @@ const Notebook = {
             });
             const data = await res.json();
 
-            if (data.success) {
-                // 找到搜题结果卡片上的那个按钮
-                const btn = document.getElementById(`mis-btn-${id}`);
+        if (data.success) {
+                // 找到搜题结果卡片上的那个按钮（已固定为 toggleMistakeBtn）
+                const btn = document.getElementById('toggleMistakeBtn');
 
                 if (btn) {
                     if (data.new_status) {

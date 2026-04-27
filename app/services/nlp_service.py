@@ -460,7 +460,7 @@ class NLPService:
         sorted_hits = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]
         return sorted_hits
 
-    def _rrf_merge(self, bm25_hits, emb_hits, k=60):
+    def _rrf_merge(self, bm25_hits, emb_hits, k=20):
         """
         RRF (Reciprocal Rank Fusion) 融合
         bm25_hits: [(doc_idx, bm25_score), ...] 已经按分数降序
@@ -508,7 +508,7 @@ class NLPService:
         if not final_hits:
             return None, 0
             
-        # 5. 复合置信度：RRF 归一化 与 Embedding 余弦分 取 max
+        # 5. 复合置信度：重构 RRF 与 Embedding 分数的融合逻辑
         best_idx, rrf_score = final_hits[0]
         candidate = self._corpus_data[best_idx]
         best_emb_score = cosine_scores[best_idx].item()
@@ -516,7 +516,13 @@ class NLPService:
         # RRF 归一化到 [0, 1]（理论最大值 = 双路都排 Top-1）
         max_rrf =  2/ (self._RRF_K + 1)
         rrf_confidence = min(rrf_score / max_rrf, 1.0)
-        confidence = max(best_emb_score, rrf_confidence)
+        
+        # 惩罚"矮子里面拔将军"：如果向量分数极低（<0.70），说明题库中根本没有相关题，拒绝 RRF 提分
+        if best_emb_score < 0.70:
+            confidence = best_emb_score
+        else:
+            # 基础分为向量绝对语义分，如果 RRF 排名高，给予最高 0.1 的额外置信度奖励
+            confidence = min(1.0, best_emb_score + (rrf_confidence * 0.1))
         
         # 双路对比日志
         bm25_top = bm25_hits[0][0] if bm25_hits else -1

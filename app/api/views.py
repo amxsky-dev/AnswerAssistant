@@ -25,6 +25,9 @@ def simulation_exam(): return render_template('simulation_exam.html')
 @page_bp.route('/poetry')
 def poetry(): return render_template('poetry.html')
 
+@page_bp.route('/admin/poetry/import_analysis')
+def import_poetry_analysis(): return render_template('import_analysis.html')
+
 @page_bp.route('/word_match')
 def word_match(): return render_template('word_match.html')
 

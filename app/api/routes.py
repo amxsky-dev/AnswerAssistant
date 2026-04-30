@@ -387,10 +387,75 @@ def suggest_poetry():
 
     return jsonify({
         "data": [
-            {"id": p.id, "title": p.title, "author": f"{p.dynasty or ''} {p.author}"}
+            {
+                "id": p.id, 
+                "title": p.title, 
+                "author": f"{p.dynasty or ''} {p.author}",
+                "raw_author": p.author,
+                "dynasty": p.dynasty,
+                "content": p.content
+            }
             for p in results
         ]
     })
+
+@api_bp.route('/poetry/import_analysis', methods=['POST'])
+def import_poetry_analysis_api():
+    """手动导入诗词及赏析"""
+    try:
+        data = request.json
+        poetry_id = data.get('poetry_id')
+        title = data.get('title')
+        author = data.get('author')
+        dynasty = data.get('dynasty')
+        content = data.get('content')
+        
+        translation = data.get('translation')
+        appreciation = data.get('appreciation')
+        annotations = data.get('annotations') # Expected to be a list of dicts
+
+        if not title or not author or not content:
+            return jsonify({"success": False, "message": "标题、作者、原文内容为必填项！"})
+
+        if poetry_id:
+            poetry = Poetry.query.get(poetry_id)
+            if not poetry:
+                return jsonify({"success": False, "message": f"未找到 ID 为 {poetry_id} 的原始诗词记录"})
+            # 允许顺手更新原诗内容或修错字
+            poetry.title = title
+            poetry.author = author
+            poetry.dynasty = dynasty
+            poetry.content = content
+        else:
+            # 检查是否已存在同名同作者诗词
+            poetry = Poetry.query.filter_by(title=title, author=author).first()
+            if poetry:
+                return jsonify({"success": False, "message": "数据库中已存在该标题与作者的诗词，请通过上方搜索框进行绑定，以免产生重复数据！"})
+            
+            poetry = Poetry(title=title, author=author, dynasty=dynasty, content=content)
+            db.session.add(poetry)
+            db.session.flush() # 获取新插入的 ID
+
+        # 查重拦截
+        existing = PoetryAnalysis.query.filter_by(poetry_id=poetry.id).first()
+        if existing:
+            return jsonify({"success": False, "message": f"该诗词 (ID: {poetry.id}) 已经存在赏析记录，拦截导入！"})
+
+        new_analysis = PoetryAnalysis(
+            poetry_id=poetry.id,
+            title=poetry.title,
+            author=poetry.author,
+            translation=translation,
+            appreciation=appreciation,
+            annotations=json.dumps(annotations, ensure_ascii=False) if isinstance(annotations, list) else annotations
+        )
+        db.session.add(new_analysis)
+        db.session.commit()
+
+        return jsonify({"success": True, "message": "导入成功，即将跳转至鉴赏页", "title": poetry.title})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"success": False, "message": f"入库失败: {str(e)}"})
 
 # === 公式大全模块 ===
 

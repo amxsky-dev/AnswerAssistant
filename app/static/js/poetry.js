@@ -97,8 +97,33 @@ const PoetrySearch = {
         document.getElementById('pTitle').innerText = data.title;
         document.getElementById('pAuthor').innerText = data.author;
         
-        // 处理原文，增加 tooltip
-        let contentHtml = data.content.replace(/\n/g, '<br>');
+        // 处理原文，按字数实施双模式排版
+        let rawContent = data.content || '';
+        let charCount = rawContent.replace(/[^\u4e00-\u9fa5]/g, '').length;
+        let contentHtml = '';
+
+        if (charCount <= 70) {
+            // 短诗词模式（≤70字）：触发自动分行，按标点换行，区块居中且内部左对齐
+            let text = rawContent;
+            text = text.replace(/([。！？!?])/g, '$1\n'); // 防御性换行
+            let lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            contentHtml = lines.join('<br>');
+            document.getElementById('pContent').className = 'poem-line poem-short';
+        } else {
+            // 长诗词模式（>70字）：紧凑排版，不硬换行，使用微小间距区分句子
+            let paragraphs = rawContent.split(/\n\s*\n/).filter(p => p.trim().length > 0);
+            if (paragraphs.length === 0) {
+                paragraphs = [rawContent];
+            }
+            
+            let htmlParagraphs = paragraphs.map(p => {
+                let text = p.replace(/\n/g, ''); // 移除段内的硬换行
+                text = text.replace(/([。！？!?])/g, '$1<span class="sentence-space"></span>');
+                return `<p>${text}</p>`;
+            });
+            contentHtml = htmlParagraphs.join('');
+            document.getElementById('pContent').className = 'poem-line poem-long';
+        }
         
         if (data.annotations && Array.isArray(data.annotations)) {
             data.annotations.forEach(anno => {
@@ -142,5 +167,15 @@ poetryInput.addEventListener('input', PoetrySearch.onInput);
 document.addEventListener('click', (e) => {
     if (!e.target.closest('.search-wrapper')) {
         PoetrySearch.hideSuggest();
+    }
+});
+
+// 页面加载时检查是否需要自动搜索（供导入页跳转后查验效果使用）
+document.addEventListener('DOMContentLoaded', () => {
+    const autoSearch = localStorage.getItem('autoSearchPoetry');
+    if (autoSearch) {
+        localStorage.removeItem('autoSearchPoetry');
+        document.getElementById('poetryKeyword').value = autoSearch;
+        PoetrySearch.search(autoSearch);
     }
 });

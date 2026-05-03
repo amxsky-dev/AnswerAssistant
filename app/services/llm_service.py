@@ -40,7 +40,7 @@ def _extract_json_string(text):
         
     return text # 如果都没找到，返回原样交给 json.loads 去报错
 
-def _call_qwen_json(prompt, system_role="你是一个严谨的助手，只输出 JSON。", model="qwen3.5-flash", max_retries=2):
+def _call_qwen_json(prompt, system_role="你是一个严谨的助手，只输出 JSON。", model="qwen3.6-flash", max_retries=2):
     """
     通用大模型 JSON 调用接口，附带指数退避重试和 JSON 净化
     """
@@ -69,7 +69,7 @@ def _call_qwen_json(prompt, system_role="你是一个严谨的助手，只输出
 
 def call_llm(question, options=None, is_doc=False):
     """文本搜题"""
-    categories = ["数学", "计算机", "物理", "化学", "地理", "历史", "语文", "英语","生物", "其他"]
+    categories = ["数学", "语文", "物理", "化学", "英语", "生物", "政治", "地理", "历史", "计算机", "其他" ]
     options_str = f"选项：{options}" if options else "（无选项，这是一道非选择题）"
     doc_context = "注意：以下内容提取自PDF/文档，可能包含乱码、页码或格式错位，请先理顺题目逻辑再回答。" if is_doc else ""
     
@@ -84,7 +84,7 @@ def call_llm(question, options=None, is_doc=False):
     {{
       "category": "数学",
       "type": "题目类型",
-      "answer": "准确答案内容",
+      "answer": "准确答案",
       "reason": "简短的解题步骤和思路"
     }}
     """
@@ -255,7 +255,7 @@ def generate_formula_content(formula_context, type="explain"):
         
         要求：
         1. 解释公式的核心含义/物理/几何意义。
-        2. 举一个实例简单类比。
+        2. 举一个实例简短类比。
         3. 输出 Markdown 格式。
         
         直接输出 Markdown 内容，不要包含 JSON 格式。

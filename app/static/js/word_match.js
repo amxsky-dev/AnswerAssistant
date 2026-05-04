@@ -733,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // Word Search Dictionary (Fuzzy Search)
+    // 单词检索词典（模糊搜索）
     // ==========================================
     const searchInput = document.getElementById("wordSearchInput");
     const searchResults = document.getElementById("wordSearchResults");

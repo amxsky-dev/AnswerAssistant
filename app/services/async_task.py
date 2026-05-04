@@ -37,7 +37,7 @@ class TaskManager:
         if not self._semaphore.acquire(blocking=False):
             raise RuntimeError("服务繁忙，请稍后再试")
 
-        # 加密级随机 task_id（32 字节 hex = 64 字符），防止遍历猜测
+        # 随机 task_id（32 字节 hex = 64 字符），防止遍历猜测
         task_id = secrets.token_hex(16)
         with self._lock:
             self._tasks[task_id] = {

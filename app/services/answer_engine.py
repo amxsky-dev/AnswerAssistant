@@ -105,7 +105,7 @@ def solve_pipeline(question_text, options=None, user_id=None):
         print(f"--- 搜索调试2 ---")
         print(f"向量原始分: {vector_score:.4f} -> 最终判定分: {final_score:.4f}")
 
-        # 🛡最终门槛判定
+        # 最终门槛判定
         if final_score >= 0.80:
             user_nums = extract_core_numbers(question_text)
             match_nums = extract_core_numbers(best_match['question'])

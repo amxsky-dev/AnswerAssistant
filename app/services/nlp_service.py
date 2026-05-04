@@ -35,8 +35,8 @@ class NLPService:
     # --- 公式矩阵扩展 ---
     _formula_tensor = None
     _formula_data = []
-    _RRF_K = 20             # RRF 融合参数，小语料用小值拉开排名差距
-    _RECALL_TOP_K = 10      # 每路召回数量，2万词库取 Top-10 已充分覆盖
+    _RRF_K = 10            # RRF 融合参数，小语料用小值拉开排名差距
+    _RECALL_TOP_K = 5      # 每路召回数量，2万词库取 Top-10 已充分覆盖
     MODEL_PATH = os.path.join(os.getcwd(), 'model_cache_qwen')
     MODEL_NAME = 'Qwen/Qwen3-Embedding-0.6B'
     # 定义停用词路径
@@ -427,8 +427,8 @@ class NLPService:
         else:
             coverage = 0
         # --- E. 最终分数融合 ---
-        # 公式：(向量分 * 0.95) + (覆盖率 * 0.05) - 总惩罚
-        base_score = (original_score * 0.95) + (coverage * 0.05)
+        # 公式：(向量分 * 0.93) + (覆盖率 * 0.07) - 总惩罚
+        base_score = (original_score * 0.93) + (coverage * 0.07)
         final_score = base_score - total_penalty
         # 限制范围在 0.0 到 1.0 之间
         final_score = max(0.0, min(1.0, final_score))
@@ -517,8 +517,8 @@ class NLPService:
         max_rrf =  2/ (self._RRF_K + 1)
         rrf_confidence = min(rrf_score / max_rrf, 1.0)
         
-        # 惩罚"矮子里面拔将军"：如果向量分数极低（<0.70），说明题库中根本没有相关题，拒绝 RRF 提分
-        if best_emb_score < 0.70:
+        # 如果向量分数极低（<0.75），说明题库中根本没有相关题，拒绝 RRF 提分
+        if best_emb_score < 0.75:
             confidence = best_emb_score
         else:
             # 基础分为向量绝对语义分，如果 RRF 排名高，给予最高 0.1 的额外置信度奖励

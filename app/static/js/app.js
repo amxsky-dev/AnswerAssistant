@@ -1,5 +1,5 @@
 /**
- * Dashboard 模块 - 视觉增强版 (南丁格尔玫瑰图 + GitHub 风格热力图)
+ * Dashboard 模块  (南丁格尔玫瑰图 + GitHub 风格热力图)
  */
 const Dashboard = {
     pieChart: null,
@@ -84,7 +84,7 @@ const Dashboard = {
                 top: 50,
                 left: 30,
                 right: 30,
-                cellSize: ['auto', 25], // 这里微调了一下高度，适配卡片
+                cellSize: ['auto', 25], // 微调了一下高度，适配卡片
                 range: currentYear,
                 itemStyle: { borderWidth: 0.5 },
                 yearLabel: { show: false }
@@ -99,7 +99,7 @@ const Dashboard = {
 };
 
 /**
- * App.js：程序主入口，负责初始化和事件绑定
+ * App.js：程序主入口
  */
 document.addEventListener('DOMContentLoaded', () => {
     console.log("🚀 答题助手已就绪");
@@ -111,7 +111,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitBtn = document.getElementById('submitBtn');
     if (submitBtn) {
         submitBtn.addEventListener('click', (e) => {
-            // 防止冒泡触发祖先的事件
             e.stopPropagation();
             SearchEngine.processAndSolve();
         });

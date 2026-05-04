@@ -68,7 +68,7 @@ body::before {
     border-top: 1px solid rgba(224, 231, 255, 0.6);
 }
 
-/* Redesigned Status Message */
+/* 状态提示 */
 .status-message-modern {
     display: none;
     border-radius: 0.5rem;
@@ -231,11 +231,11 @@ body::before {
 
 
 /* ============================
-   Sub-menu (Compact) - Hover
+   子菜单 - 悬停状态
    ============================ */
 .compact-sub-menu {
     position: absolute;
-    top: 90%; /* Start slightly higher */
+    top: 90%; /* 稍微向上调整 */
     left: 50%;
     transform: translateX(-50%) translateY(10px);
     width: max-content;
@@ -257,8 +257,8 @@ body::before {
 
 /* 子菜单 - 悬停展开 (CSS-only) */
 .subject-card {
-    position: relative; /* Ensure it is the positioning context */
-    padding-bottom: 20px; /* Bridge the gap for hover */
+    position: relative; /* 确保它是定位上下文 */
+    padding-bottom: 20px; /* 悬停前增加间距 */
 }
 
 .subject-card:hover .compact-sub-menu,
@@ -724,7 +724,7 @@ body::before {
 }
 
 /* =========================================
-   5. Redesign Elements Ported (Background & Header)
+   5. 背景与标题栏
    ========================================= */
 
 html, body {
@@ -744,11 +744,11 @@ html, body {
 
 .bg-blob {
     position: absolute;
-    width: 50%; /* Larger blobs */
+    width: 50%; /* 更大的渐变球 */
     height: 50%;
     border-radius: 50%;
-    filter: blur(80px); /* Sharper blur */
-    opacity: 0.6; /* Higher opacity */
+    filter: blur(80px); /* 更锐利的模糊 */
+    opacity: 0.6; /* 更高的不透明度 */
     animation: float 6s ease-in-out infinite;
 }
 
@@ -771,7 +771,7 @@ html, body {
     50% { transform: translateY(-10px); }
 }
 
-/* Redesigned Header Typography */
+/* 标题栏 */
 .redesign-header-title {
     font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
     font-size: 2.5rem !important;
@@ -811,7 +811,7 @@ html, body {
     z-index: 90;
 }
 
-/* Missing Loader Classes & Animations */
+/* 状态内容与加载动效 */
 .status-content {
     display: flex;
     align-items: center;

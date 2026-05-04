@@ -156,7 +156,6 @@ const ExamApp = {
     },
 
     // 3. 用户作答交互
-    // 【关键修改】第二个参数改为 optIndex
     selectOption(qIndex, optIndex, el) {
         // 根据索引获取原始选项内容
         const q = this.currentQuestions[qIndex];

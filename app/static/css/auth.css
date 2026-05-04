@@ -1,6 +1,6 @@
 /* app/static/css/auth.css */
 :root {
-  /* 活力橙渐变背景（保留135deg角度+0.65透明度，色调统一为暖橙系） */
+  /* 活力橙渐变背景 */
   --gradient-bg: linear-gradient(
     110deg,
     hsl(170deg 70% 68%),
@@ -11,12 +11,12 @@
     rgb(248, 205, 180)
   );
   --primary-color: #fc5531;        /* 主色：活力橙 */
-  --primary-color-hover: #d94426;  /*  hover深色：深活力橙（交互更有层次） */
+  --primary-color-hover: #d94426;  /*  hover深色：深活力橙 */
   --primary-glow: rgba(252, 85, 49, 0.4); /* 活力橙发光效果 */
 }
 
 body {
-    background: var(--gradient-bg), #fff; /* backdrop fallback since it's 0.65 opacity */
+    background: var(--gradient-bg), #fff; /* 背景备用样式，透明度设为0.65 */
     min-height: 100vh;
     display: flex;
     align-items: center;

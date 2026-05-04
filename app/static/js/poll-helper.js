@@ -76,7 +76,6 @@ const TaskPoller = {
         if (json && json.task_id) {
             return this.poll(json.task_id, pollOpts);
         }
-        // 同步返回（快速接口不需要异步化）
         return json;
     }
 };

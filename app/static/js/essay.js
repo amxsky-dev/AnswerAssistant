@@ -52,7 +52,6 @@ async function submitCorrection() {
         }
     } else if (currentMode === 'english') {
         // 场景 B: 选了英语，但输入里包含汉字 (可能是纯中文或中英混杂)
-        // 这里做一个简单的阈值判断，防止因为一两个标点符号误判，但通常英语作文不应包含汉字
         if (hasChineseChar) {
             alert(' 语言模式不匹配\n\n当前是【英语作文】模式，但检测到您的输入包含中文。\n请切换到“语文作文”板块，或移除中文内容。');
             return; // 阻止提交
@@ -239,7 +238,8 @@ if (imgInput) {
         }
     });
 } else {
-    // console.error('【严重错误】找不到 id="imgInput" 的元素，请检查 HTML!');
+    alert('❌ 错误：页面未找到图片上传按钮！\n请检查页面是否正确加载。');
+    console.error('【严重错误】找不到 id="imgInput" 的元素，请检查 HTML中是否存在 <input id="imgInput">');
 }
 
 function showLoadingInput(isLoading) {

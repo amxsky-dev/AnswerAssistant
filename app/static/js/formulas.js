@@ -46,7 +46,6 @@ const FormulaManager = {
             const aiBtn = document.getElementById('geminiAiToggle');
             if (aiBtn) {
                 aiBtn.addEventListener('click', () => {
-                    // GeminiSearch 内部会 toggle，我们同步读取
                     setTimeout(() => {
                         this.state.isSemantic = GeminiSearch.isAIMode;
                         this.search();

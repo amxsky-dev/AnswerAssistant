@@ -23,14 +23,16 @@
 
     <!-- 顶部导航栏 -->
     <nav class="fixed-top-nav bg-white/80 backdrop-blur-md border-b border-orange-200 shadow-sm h-16">
-        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-            <a href="/" class="text-gray-600 hover:text-orange-600 transition-colors cursor-pointer w-10">
-                <i class="fas fa-home text-xl"></i>
-            </a>
+        <div class="w-full max-w-4xl mx-auto px-4 h-16 flex items-center justify-center relative">
+            <div class="absolute left-4 z-10">
+                <a href="/" class="flex items-center gap-2 bg-white border border-gray-100 text-gray-600 hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 px-3 py-1.5 rounded-full shadow-sm transition-all text-sm font-bold">
+                    <i class="fas fa-home"></i>
+                    <span class="hidden sm:inline">返回首页</span>
+                </a>
+            </div>
             <div class="bg-orange-100/60 backdrop-blur-sm rounded-full px-6 py-2 flex items-center shadow-inner border border-orange-200">
                 <span class="text-orange-800 font-bold tracking-widest text-lg">⚔️ 成语 PK ⚔️</span>
             </div>
-            <div class="w-10"></div>
         </div>
     </nav>
 

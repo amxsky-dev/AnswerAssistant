@@ -1,6 +1,15 @@
 const Planner = {
     currentPlan: [],
 
+    // 节流工具
+    _throttle(fn, delay) {
+        let timer = null;
+        return function(...args) {
+            if (timer) return;
+            timer = setTimeout(() => { fn.apply(this, args); timer = null; }, delay);
+        };
+    },
+
     init() {
         this.bindEvents();
         this.loadHistory();
@@ -8,12 +17,34 @@ const Planner = {
     },
 
     bindEvents() {
-        // 学科选择多选
-        document.querySelectorAll('.tech-checkbox').forEach(el => {
-            el.addEventListener('click', () => {
-                el.classList.toggle('active');
+        // 学科选择多选 — 事件委托到父容器
+        const checkboxContainer = document.querySelector('.tech-checkbox')?.parentElement;
+        if (checkboxContainer) {
+            checkboxContainer.addEventListener('click', (e) => {
+                const el = e.target.closest('.tech-checkbox');
+                if (el) el.classList.toggle('active');
             });
-        });
+        }
+
+        // 任务列表 — 事件委托
+        const taskContainer = document.getElementById('taskListContainer');
+        if (taskContainer) {
+            taskContainer.addEventListener('click', (e) => {
+                const checkEl = e.target.closest('.check-circle');
+                if (checkEl) {
+                    const taskItem = checkEl.closest('.task-item');
+                    if (taskItem) {
+                        taskItem.classList.toggle('completed');
+                        this.updateProgress();
+                    }
+                    return;
+                }
+                const detailBtn = e.target.closest('.btn-link');
+                if (detailBtn && detailBtn.dataset.method) {
+                    this.showDetail(detailBtn.dataset.method);
+                }
+            });
+        }
 
         // 时间滑块
         document.getElementById('timeRange').addEventListener('input', (e) => {
@@ -89,7 +120,7 @@ const Planner = {
             <div class="task-item priority-${task.priority} bg-white shadow-sm mb-3 rounded border" id="task-${index}">
                 <div class="d-flex align-items-center justify-content-between p-3">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="check-circle" onclick="Planner.toggleTask(${index})"></div>
+                        <div class="check-circle"></div>
                         <div>
                             <div class="fw-bold text-dark fs-5">${task.time_range} <span class="mx-2 text-muted">|</span> ${task.task}</div>
                             <div class="task-meta mt-1">
@@ -99,7 +130,7 @@ const Planner = {
                             </div>
                         </div>
                     </div>
-                    <button class="btn btn-sm btn-link text-primary" onclick="Planner.showDetail('${task.method}')">
+                    <button class="btn btn-sm btn-link text-primary" data-method="${task.method}">
                         <i class="fas fa-info-circle"></i>
                     </button>
                 </div>
@@ -107,16 +138,13 @@ const Planner = {
         `).join('');
     },
 
-    toggleTask(index) {
-        const el = document.getElementById(`task-${index}`);
-        el.classList.toggle('completed');
-        this.updateProgress();
-    },
 
     updateProgress() {
         const total = document.querySelectorAll('.task-item').length;
         const done = document.querySelectorAll('.task-item.completed').length;
-        const chart = echarts.init(document.getElementById('progressChart'));
+        const dom = document.getElementById('progressChart');
+        // 复用 ECharts 实例，避免重复 init 导致内存泄漏
+        const chart = echarts.getInstanceByDom(dom) || echarts.init(dom);
         chart.setOption({
             series: [{
                 type: 'pie',
@@ -135,7 +163,8 @@ const Planner = {
         tasks.forEach(t => subjectMap[t.subject] = (subjectMap[t.subject] || 0) + t.duration);
         const pieData = Object.keys(subjectMap).map(k => ({ value: subjectMap[k], name: k }));
 
-        const pieChart = echarts.init(document.getElementById('subjectPieChart'));
+        const pieDom = document.getElementById('subjectPieChart');
+        const pieChart = echarts.getInstanceByDom(pieDom) || echarts.init(pieDom);
         pieChart.setOption({
             color: ['#0d6efd', '#20c997', '#ffc107', '#fd7e14', '#6610f2'],
             tooltip: { trigger: 'item' },
@@ -150,7 +179,8 @@ const Planner = {
         const typeMap = {};
         tasks.forEach(t => typeMap[t.type] = (typeMap[t.type] || 0) + 1);
 
-        const barChart = echarts.init(document.getElementById('typeBarChart'));
+        const barDom = document.getElementById('typeBarChart');
+        const barChart = echarts.getInstanceByDom(barDom) || echarts.init(barDom);
         barChart.setOption({
             tooltip: { trigger: 'axis' },
             grid: { top: 10, bottom: 20, left: 40, right: 10 },
@@ -164,10 +194,11 @@ const Planner = {
             }]
         });
 
-        window.onresize = function() {
+        // resize 节流，避免高频重绘
+        window.addEventListener('resize', this._throttle(() => {
             pieChart.resize();
             barChart.resize();
-        };
+        }, 200));
     },
 
     showDetail(text) {

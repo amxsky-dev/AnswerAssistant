@@ -473,6 +473,7 @@ body::before {
     cursor: pointer;
     padding: 3px;
     box-sizing: border-box;
+    will-change: background; /* GPU 提示：持续旋转光效 */
     
     /* 彩虹渐变背景 */
     background: conic-gradient(
@@ -650,6 +651,7 @@ body::before {
     border-radius: 100% 0 100% 0;
     opacity: 0.7;
     animation: fall linear infinite;
+    will-change: transform, opacity; /* GPU 提示：持续飘落动画 */
 }
 @keyframes fall {
     0% { transform: translateY(0) rotate(0deg); opacity: 0.7; }
@@ -750,6 +752,7 @@ html, body {
     filter: blur(80px); /* 更锐利的模糊 */
     opacity: 0.6; /* 更高的不透明度 */
     animation: float 6s ease-in-out infinite;
+    will-change: transform; /* GPU 提示：持续浮动动画 + 高模糊 */
 }
 
 /* 左上角 blob 色块（原紫调）- 调浅+加透明度 */

@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>成语 PK</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&display=swap" rel="stylesheet">
@@ -296,16 +299,17 @@
 
                 DOM.list.appendChild(row);
             });
-
-            // 绑定发音事件
-            document.querySelectorAll('.audio-btn').forEach(btn => {
-                btn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    const word = this.getAttribute('data-word');
-                    playTTS(word, this);
-                });
-            });
         }
+
+        // 事件委托：统一处理发音按钮点击
+        DOM.list.addEventListener('click', function(e) {
+            const btn = e.target.closest('.audio-btn');
+            if (btn) {
+                e.stopPropagation();
+                const word = btn.getAttribute('data-word');
+                playTTS(word, btn);
+            }
+        });
 
         // 处理 TTS
         function playTTS(text, btnElement) {

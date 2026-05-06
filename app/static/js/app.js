@@ -19,9 +19,15 @@ const Dashboard = {
 
         this.loadData();
 
+        // resize 节流，避免拖拽窗口时高频重绘图表
+        let resizeTimer = null;
         window.addEventListener('resize', () => {
-            this.pieChart && this.pieChart.resize();
-            this.heatChart && this.heatChart.resize();
+            if (resizeTimer) return;
+            resizeTimer = setTimeout(() => {
+                this.pieChart && this.pieChart.resize();
+                this.heatChart && this.heatChart.resize();
+                resizeTimer = null;
+            }, 200);
         });
     },
 

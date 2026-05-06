@@ -10,8 +10,23 @@ def create_app(config_class=Config):
 
     # 2. 加载配置
     app.config.from_object(config_class)
-    # 静态资源缓存 1 天（让 Cloudflare CDN 缓存 CSS/JS/图片）
-    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 3600
+    # 静态资源长缓存2小时
+    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 7200
+
+    # 静态文件自动版本化：url_for('static', ...) → /static/css/style.css?v=修改时间戳
+    import os as _os
+    @app.url_defaults
+    def static_cache_buster(endpoint, values):
+        if endpoint != 'static':
+            return
+        filename = values.get('filename')
+        if not filename:
+            return
+        filepath = _os.path.join(app.static_folder, filename)
+        try:
+            values['v'] = int(_os.path.getmtime(filepath))
+        except OSError:
+            pass
 
     # 3. 初始化扩展
     db.init_app(app)

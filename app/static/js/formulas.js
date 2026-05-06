@@ -20,10 +20,37 @@ const FormulaManager = {
         this.initGeminiSearch();
     },
 
+    // 缓存工具：读取带 TTL 的 localStorage 数据
+    _cacheGet(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            const { data, expire } = JSON.parse(raw);
+            if (expire && Date.now() > expire) {
+                localStorage.removeItem(key);
+                return null;
+            }
+            return data;
+        } catch { return null; }
+    },
+    // 缓存工具：写入带 TTL 的数据，ttl 单位毫秒，0 表示永久
+    _cacheSet(key, data, ttl = 600000) {
+        try {
+            const expire = ttl > 0 ? Date.now() + ttl : 0;
+            localStorage.setItem(key, JSON.stringify({ data, expire }));
+        } catch { /* 存储满时静默失败 */ }
+    },
+
     initModal() {
         const el = document.getElementById('detailModal');
         if (el) {
             this.state.modal = new bootstrap.Modal(el);
+            // Modal 完全显示后再渲染 MathJax，替代不可靠的 setTimeout
+            el.addEventListener('shown.bs.modal', () => {
+                if (window.MathJax && typeof MathJax.typesetPromise === 'function') {
+                    MathJax.typesetPromise([el]);
+                }
+            });
         }
     },
 
@@ -129,6 +156,7 @@ const FormulaManager = {
             let data;
             // 判断是用语义搜索还是普通列表
             if (this.state.isSemantic && this.state.keyword) {
+                // 语义搜索不走缓存
                 const res = await fetch('/api/formulas/search', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
@@ -139,23 +167,30 @@ const FormulaManager = {
                     })
                 });
                 const json = await res.json();
-                // 语义搜索接口返回结构略有不同，是一次性返回所有结果
                 data = {
                     data: json.data || [],
                     total: (json.data || []).length,
                     pages: 1
                 };
-                this.state.hasMore = false; // 语义搜索不仅分页
+                this.state.hasMore = false;
             } else {
                 const params = new URLSearchParams({
                     page: this.state.page,
                     per_page: this.state.perPage,
                     category: this.state.category,
-                    grade: this.state.grade, // 新增参数
+                    grade: this.state.grade,
                     keyword: this.state.keyword
                 });
-                const res = await fetch(`/api/formulas?${params}`);
-                data = await res.json();
+                // 尝试读取缓存
+                const cacheKey = `formula_list_${params}`;
+                const cached = this._cacheGet(cacheKey);
+                if (cached) {
+                    data = cached;
+                } else {
+                    const res = await fetch(`/api/formulas?${params}`);
+                    data = await res.json();
+                    this._cacheSet(cacheKey, data, 600000); // 10 分钟
+                }
                 this.state.hasMore = this.state.page < data.pages;
             }
 
@@ -228,8 +263,16 @@ const FormulaManager = {
     // 显示详情
     async showDetail(id) {
         try {
-            const res = await fetch(`/api/formulas/${id}`);
-            const json = await res.json();
+            // 优先读取详情缓存
+            const cacheKey = `formula_detail_${id}`;
+            let json = this._cacheGet(cacheKey);
+            if (!json) {
+                const res = await fetch(`/api/formulas/${id}`);
+                json = await res.json();
+                if (json.success) {
+                    this._cacheSet(cacheKey, json, 0); // 永久缓存
+                }
+            }
 
             if (json.success) {
                 const f = json.data;
@@ -285,14 +328,7 @@ const FormulaManager = {
                         <p>点击上方按钮，帮你深入理解</p>
                     </div>
                 `;
-
-                // 渲染 Modal 内容
-                if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
-                    // 稍微延迟一下以等待 Modal 动画
-                    setTimeout(() => {
-                        MathJax.typesetPromise([document.getElementById('detailModal')]);
-                    }, 200);
-                }
+                // MathJax 渲染已由 initModal 的 shown.bs.modal 事件统一处理
             }
         } catch (e) {
             console.error(e);

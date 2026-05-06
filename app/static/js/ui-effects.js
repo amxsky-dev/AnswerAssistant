@@ -62,7 +62,7 @@ const UIEffects = {
             }, duration * 1000);
         };
         const fragment = document.createDocumentFragment();
-        for (let i = 0; i < 10; i++) { // 初始数量
+        for (let i = 0; i < 7; i++) { // 初始数量
             createSakura(true, fragment);
         }
         container.appendChild(fragment);

@@ -225,9 +225,12 @@ document.addEventListener('DOMContentLoaded', () => {
         clearInterval(timerInterval);
         timerDisplay.textContent = "0.0";
         wordPanel.innerHTML = '';
+        wordPanel._blockMap = {};
         currentWordIndex = 0;
         allWords = [];
         isGameActive = false;
+        // 清理可能残留的爆炸动画 overlay
+        document.querySelectorAll('div[style*="z-index: 9999"]').forEach(el => el.remove());
     }
 
     function resetTimer() {
@@ -255,12 +258,16 @@ document.addEventListener('DOMContentLoaded', () => {
         matchedCount = 0;
         totalPairs = blocks.length / 2;
 
-        blocks.forEach(block => {
+        // 缓存当前局的数据映射，供事件委托查找
+        wordPanel._blockMap = {};
+
+        blocks.forEach((block, i) => {
             const div = document.createElement('div');
             div.className = 'word-block';
             div.innerText = block.text;
             div.dataset.id = block.matchId;
             div.dataset.type = block.type;
+            div.dataset.blockIndex = i;
             
             // Apply gradient based on assigned color object
             div.style.background = `linear-gradient(135deg, ${block.color.main}, ${block.color.light})`;
@@ -269,10 +276,18 @@ document.addEventListener('DOMContentLoaded', () => {
             div.dataset.particleColor = block.color.particle;
             div.dataset.compColor = block.color.comp;
 
-            div.addEventListener('click', () => handleBlockClick(div, block));
+            wordPanel._blockMap[i] = block;
             wordPanel.appendChild(div);
         });
     }
+
+    // 事件委托：wordPanel 统一处理单词块点击
+    wordPanel.addEventListener('click', (e) => {
+        const div = e.target.closest('.word-block');
+        if (!div) return;
+        const block = wordPanel._blockMap?.[div.dataset.blockIndex];
+        if (block) handleBlockClick(div, block);
+    });
 
     function handleBlockClick(div, blockData) {
         if (!isGameActive) return;
@@ -784,9 +799,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderSearchResults(results) {
         searchResults.innerHTML = "";
-        results.forEach(item => {
+        // 缓存搜索结果数据供事件委托使用
+        searchResults._resultMap = {};
+        results.forEach((item, i) => {
             const div = document.createElement("div");
             div.className = "search-result-item";
+            div.dataset.resultIndex = i;
             
             div.innerHTML = `
                 <div class="sr-word">
@@ -797,15 +815,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="sr-def">${item.definition || '暂无释义'}</div>
             `;
             
-            div.addEventListener("click", () => {
-                speak(item.word);
-                // Optional visual feedback on click
-                div.style.background = 'rgba(255, 183, 178, 0.3)';
-                setTimeout(() => div.style.background = '', 200);
-            });
-            
+            searchResults._resultMap[i] = item;
             searchResults.appendChild(div);
         });
         searchResults.style.display = 'flex';
+    }
+
+    // 事件委托：searchResults 统一处理搜索结果点击
+    if (searchResults) {
+        searchResults.addEventListener("click", (e) => {
+            const div = e.target.closest('.search-result-item');
+            if (!div) return;
+            const item = searchResults._resultMap?.[div.dataset.resultIndex];
+            if (!item) return;
+            speak(item.word);
+            div.style.background = 'rgba(255, 183, 178, 0.3)';
+            setTimeout(() => div.style.background = '', 200);
+        });
     }
 });

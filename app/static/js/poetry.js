@@ -19,6 +19,17 @@ const PoetrySearch = {
         // 关闭候选下拉
         PoetrySearch.hideSuggest();
 
+        // 优先读取缓存（诗词内容永久不变）
+        const cacheKey = `poetry_${keyword}`;
+        try {
+            const cached = localStorage.getItem(cacheKey);
+            if (cached) {
+                const data = JSON.parse(cached);
+                PoetrySearch.render(data);
+                return;
+            }
+        } catch {}
+
         // 显示加载中
         document.getElementById('poetryLoading').style.display = 'block';
         document.getElementById('poetryResult').style.display = 'none';
@@ -31,6 +42,8 @@ const PoetrySearch = {
             });
 
             if (result.success) {
+                // 缓存搜索结果
+                try { localStorage.setItem(cacheKey, JSON.stringify(result.data)); } catch {}
                 PoetrySearch.render(result.data);
             } else {
                 alert(result.message || '未找到相关诗词');
@@ -142,7 +155,13 @@ const PoetrySearch = {
         document.getElementById('pTranslation').innerText = data.translation;
         document.getElementById('pAppreciation').innerText = data.appreciation;
 
-        // 激活 Tooltip
+        // 清理旧 Tooltip 实例，防止内存泄漏
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+            const existing = bootstrap.Tooltip.getInstance(el);
+            if (existing) existing.dispose();
+        });
+
+        // 激活新 Tooltip
         const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
         tooltipTriggerList.map(function (tooltipTriggerEl) {
             return new bootstrap.Tooltip(tooltipTriggerEl);

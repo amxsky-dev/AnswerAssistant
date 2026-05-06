@@ -131,7 +131,7 @@ body {
     height: 350px;
     bottom: -50px;
     right: -50px;
-    background: var(--gradient-bg)
+    background: var(--gradient-bg);
     animation-delay: -3s;
 }
 

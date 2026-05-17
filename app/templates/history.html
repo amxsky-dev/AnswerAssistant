@@ -106,6 +106,22 @@
         #modalBody hr { opacity: 0.1; }
         .modal-ans-area { background: #f0f7ff; padding: 15px; border-radius: 10px; border: 1px solid #d0e3ff; }
         
+        /* 修复模态框中数学公式或长文本溢出断裂排版的问题 */
+        #modalBody .mathjax-process {
+            overflow-x: auto;
+            overflow-y: hidden;
+            word-wrap: break-word;
+            word-break: break-word;
+            max-width: 100%;
+        }
+        /* 针对 MathJax 3.x 生成的块级独立公式，允许其在较窄屏幕上横向滚动，避免撑破容器 */
+        #modalBody .mathjax-process mjx-container[display="true"] {
+            overflow-x: auto;
+            overflow-y: hidden;
+            max-width: 100%;
+            padding-bottom: 0.5rem; /* 避免横向滚动条遮盖公式底部 */
+        }
+        
         .summary-text {
             display: -webkit-box;
             -webkit-line-clamp: 2;

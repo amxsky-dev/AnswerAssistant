@@ -1,34 +1,38 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>古诗词鉴赏 - 自动答题助手</title>
+    <title>古诗词鉴赏 - 智能答题助手</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;700&display=swap" rel="stylesheet">
-    
+    <link
+        href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;700&display=swap"
+        rel="stylesheet">
+
     <style>
         :root {
-            --ink-black: #2c2c2c;       
-            --ink-grey: #595959;        
-            --rice-paper: #f7f4ed;      
-            --cyan-blue: #4d7a88;       
-            --apricot: #f0e6d6;         
-            --red-seal: #b24646;        
+            --ink-black: #2c2c2c;
+            --ink-grey: #595959;
+            --rice-paper: #f7f4ed;
+            --cyan-blue: #4d7a88;
+            --apricot: #f0e6d6;
+            --red-seal: #b24646;
             --border-color: #dcd6c8;
         }
 
         body {
             background-color: var(--rice-paper);
-            background-image: 
+            background-image:
                 radial-gradient(#e6e1d5 1px, transparent 1px),
                 linear-gradient(to right, rgba(230, 225, 213, 0.3) 1px, transparent 1px);
-            background-size: 20px 20px, 40px 100%; /* 模拟宣纸纹理 */
+            background-size: 20px 20px, 40px 100%;
+            /* 模拟宣纸纹理 */
             font-family: 'Noto Serif SC', 'Songti SC', serif;
             color: var(--ink-black);
             min-height: 100vh;
@@ -36,7 +40,17 @@
             flex-direction: column;
             align-items: center;
         }
-        #sakura-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+
+        #sakura-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
         .sakura {
             position: absolute;
             background-color: #ffd7e6;
@@ -44,10 +58,19 @@
             opacity: 0.7;
             animation: fall linear infinite;
         }
+
         @keyframes fall {
-            0% { transform: translateY(0) rotate(0deg); opacity: 0.7; }
-            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: translateY(110vh) rotate(360deg);
+                opacity: 0;
+            }
         }
+
         /* 顶部装饰 - 淡墨竹影 */
         .decoration-top-left {
             position: fixed;
@@ -61,7 +84,7 @@
             background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M40,100 Q60,50 40,0 M40,20 L60,10 M40,50 L70,40 M40,80 L60,70" stroke="%232c2c2c" stroke-width="2" fill="none"/></svg>');
             background-repeat: no-repeat;
         }
-        
+
         /* 底部装饰 - 细枝梅影 */
         .decoration-bottom-right {
             position: fixed;
@@ -97,7 +120,7 @@
             color: var(--ink-black);
             margin-bottom: 10px;
             letter-spacing: 4px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.05);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.05);
         }
 
         .sub-title {
@@ -122,15 +145,16 @@
         .search-box {
             background: transparent;
             border: 2px solid var(--ink-grey);
-            border-radius: 50px; 
+            border-radius: 50px;
             padding: 5px;
             display: flex;
             align-items: center;
             transition: all 0.3s ease;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
         }
 
-        .search-box:hover, .search-box:focus-within {
+        .search-box:hover,
+        .search-box:focus-within {
             border-color: var(--cyan-blue);
             box-shadow: 0 8px 25px rgba(77, 122, 136, 0.15);
         }
@@ -144,7 +168,7 @@
             padding-left: 25px;
             color: var(--ink-black);
         }
-        
+
         #poetryKeyword::placeholder {
             color: #999;
             font-size: 1.1rem;
@@ -169,25 +193,25 @@
 
         /* 结果卡片 - 仿宣纸卡片 */
         .result-card {
-            background-color: #fffef9; 
-            border: 1px solid rgba(0,0,0,0.08);
-            border-radius: 8px; 
+            background-color: #fffef9;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
             padding: 50px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.03);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.03);
             position: relative;
             margin-bottom: 40px;
             /* 古卷双线边框效果 */
             outline: 1px solid #fffef9;
             outline-offset: -10px;
         }
-        
+
         /* 竖排文字装饰 */
         .vertical-text-deco {
             position: absolute;
             right: 20px;
             top: 40px;
             font-family: 'Ma Shan Zheng', cursive;
-            color: rgba(0,0,0,0.05);
+            color: rgba(0, 0, 0, 0.05);
             font-size: 3rem;
             writing-mode: vertical-rl;
             pointer-events: none;
@@ -276,6 +300,7 @@
             margin: 40px 0;
             position: relative;
         }
+
         .ink-divider::after {
             content: "✦";
             position: absolute;
@@ -307,7 +332,7 @@
             text-align: justify;
             text-indent: 2em;
         }
-        
+
         /* 简单返回按钮 */
         .back-link {
             position: absolute;
@@ -320,6 +345,7 @@
             align-items: center;
             transition: color 0.2s;
         }
+
         .back-link:hover {
             color: var(--cyan-blue);
         }
@@ -330,6 +356,7 @@
             padding: 40px;
             display: none;
         }
+
         .loading-text {
             margin-top: 15px;
             color: var(--cyan-blue);
@@ -344,35 +371,42 @@
         /* 候选下拉列表 */
         .suggest-dropdown {
             position: absolute;
-            left: 0; right: 0;
+            left: 0;
+            right: 0;
             top: calc(100% + 6px);
             background: #fffef9;
             border: 1px solid var(--border-color);
             border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-            max-height: 180px; /* 限制最大高度触发滚动 */
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            max-height: 180px;
+            /* 限制最大高度触发滚动 */
             overflow-y: auto;
             z-index: 100;
             display: none;
         }
-        
+
         /* 自定义滚动条样式 */
         .suggest-dropdown::-webkit-scrollbar {
             width: 6px;
         }
+
         .suggest-dropdown::-webkit-scrollbar-track {
             background: transparent;
             border-radius: 10px;
         }
+
         .suggest-dropdown::-webkit-scrollbar-thumb {
             background: var(--border-color);
             border-radius: 10px;
         }
+
         .suggest-dropdown::-webkit-scrollbar-thumb:hover {
             background: var(--cyan-blue);
         }
 
-        .suggest-dropdown.show { display: block; }
+        .suggest-dropdown.show {
+            display: block;
+        }
 
         .suggest-item {
             padding: 12px 24px;
@@ -380,20 +414,32 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(0,0,0,0.04);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
             transition: background 0.15s;
         }
-        .suggest-item:last-child { border-bottom: none; }
-        .suggest-item:first-child { border-radius: 12px 12px 0 0; }
-        .suggest-item:last-child { border-radius: 0 0 12px 12px; }
+
+        .suggest-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggest-item:first-child {
+            border-radius: 12px 12px 0 0;
+        }
+
+        .suggest-item:last-child {
+            border-radius: 0 0 12px 12px;
+        }
+
         .suggest-item:hover {
             background: var(--apricot);
         }
+
         .suggest-item .title {
             font-weight: 600;
             color: var(--ink-black);
             font-size: 1.05rem;
         }
+
         .suggest-item .author {
             color: var(--cyan-blue);
             font-size: 0.9rem;
@@ -402,8 +448,9 @@
         }
     </style>
 </head>
+
 <body>
-    
+
     <!-- 装饰背景 -->
     <div class="decoration-top-left"></div>
     <div class="decoration-bottom-right"></div>
@@ -413,7 +460,7 @@
     </a>
     <div id="sakura-container"></div>
     <div class="main-container">
-        
+
         <!-- 头部 -->
         <div class="header-section animate__animated animate__fadeInDown">
             <h1 class="main-title">诗词鉴赏</h1>
@@ -423,7 +470,8 @@
         <!-- 搜索框 -->
         <div class="search-wrapper animate__animated animate__fadeInUp">
             <div class="search-box">
-                <input type="text" id="poetryKeyword" class="form-control" placeholder="请输入诗词标题或作者或诗句（如：静夜思）..." autocomplete="off">
+                <input type="text" id="poetryKeyword" class="form-control" placeholder="请输入诗词标题或作者或诗句（如：静夜思）..."
+                    autocomplete="off">
                 <button class="btn-search" onclick="PoetrySearch.search()">
                     鉴赏
                 </button>
@@ -434,13 +482,14 @@
 
         <!-- Loading -->
         <div id="poetryLoading" class="loading-ink">
-            <div class="spinner-border text-secondary" role="status" style="width: 2rem; height: 2rem; border-width: 2px;"></div>
+            <div class="spinner-border text-secondary" role="status"
+                style="width: 2rem; height: 2rem; border-width: 2px;"></div>
             <div class="loading-text">墨研中，请稍候...</div>
         </div>
 
         <!-- 结果展示区 -->
         <div id="poetryResult" style="display: none;" class="animate__animated animate__fadeIn">
-            
+
             <div class="result-card">
                 <!-- 装饰 -->
                 <div class="vertical-text-deco">诗情画意</div>
@@ -448,7 +497,7 @@
                 <!-- 诗词部分 -->
                 <h2 class="poem-title" id="pTitle"></h2>
                 <div class="poem-author" id="pAuthor"></div>
-                
+
                 <div class="poem-content-wrapper">
                     <div id="pContent" class="poem-line"></div>
                 </div>
@@ -457,10 +506,10 @@
 
                 <!-- 译文 -->
                 <div class="row">
-                   <div class="col-md-12 mb-4">
+                    <div class="col-md-12 mb-4">
                         <div class="section-title">译文</div>
                         <div id="pTranslation" class="analysis-text"></div>
-                   </div>
+                    </div>
                 </div>
 
                 <div class="ink-divider"></div>
@@ -468,10 +517,10 @@
                 <!-- 赏析 -->
                 <div class="row">
                     <div class="col-md-12">
-                         <div class="section-title">深度赏析</div>
-                         <div id="pAppreciation" class="analysis-text"></div>
+                        <div class="section-title">深度赏析</div>
+                        <div id="pAppreciation" class="analysis-text"></div>
                     </div>
-                 </div>
+                </div>
             </div>
 
         </div>
@@ -482,4 +531,5 @@
     <script src="{{ url_for('static', filename='js/poetry.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ui-effects.js') }}"></script>
 </body>
+
 </html>

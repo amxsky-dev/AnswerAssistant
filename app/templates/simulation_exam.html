@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>智能模拟考试 - 自动答题助手</title>
+	<title>智能模拟考试 - 智能答题助手</title>
 	<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 	<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 	<link rel="preload" href="{{ url_for('static', filename='js/simulation-exam.js') }}" as="script">
@@ -12,115 +13,135 @@
 	<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 	<style>
 		.option-card {
-		  cursor: pointer;
-		  transition: all 0.2s;
-		  border: 1px solid rgba(224, 231, 255, 0.6);
-		  background: rgba(255, 255, 255, 0.5);
-		  border-radius: 12px;
+			cursor: pointer;
+			transition: all 0.2s;
+			border: 1px solid rgba(224, 231, 255, 0.6);
+			background: rgba(255, 255, 255, 0.5);
+			border-radius: 12px;
 		}
+
 		.option-card:hover {
-		  background: var(--gradient-soft-blue-purple);
-		  border-color: #a5b4fc;
+			background: var(--gradient-soft-blue-purple);
+			border-color: #a5b4fc;
 		}
+
 		.option-card.selected {
-		  background: var(--gradient-soft-blue-purple); 
-		  border-color: #12aa9ca2;
-		  color: #12aa9ca2;
-		  font-weight: bold;
+			background: var(--gradient-soft-blue-purple);
+			border-color: #12aa9ca2;
+			color: #12aa9ca2;
+			font-weight: bold;
 		}
+
 		.option-card.correct {
-		  background: linear-gradient(135deg, rgba(209,250,229,0.8) 0%, rgba(167,243,208,0.8) 100%);
-		  border-color: #10b981;
-		  color: #047857;
+			background: linear-gradient(135deg, rgba(209, 250, 229, 0.8) 0%, rgba(167, 243, 208, 0.8) 100%);
+			border-color: #10b981;
+			color: #047857;
 		}
+
 		.option-card.wrong {
-		  background: linear-gradient(135deg, rgba(254,226,226,0.8) 0%, rgba(254,202,202,0.8) 100%);
-		  border-color: #ef4444;
-		  color: #b91c1c;
+			background: linear-gradient(135deg, rgba(254, 226, 226, 0.8) 0%, rgba(254, 202, 202, 0.8) 100%);
+			border-color: #ef4444;
+			color: #b91c1c;
 		}
-		
+
 		.question-card {
-		  animation: fadeIn 0.5s ease;
+			animation: fadeIn 0.5s ease;
 		}
-		
+
 		@keyframes fadeIn {
-		  from { opacity: 0; transform: translateY(10px); }
-		  to { opacity: 1; transform: translateY(0); }
+			from {
+				opacity: 0;
+				transform: translateY(10px);
+			}
+
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
 		}
-		
+
 		.loading-overlay {
-		  position: absolute;
-		  top: 0;
-		  left: 0;
-		  width: 100%;
-		  height: 100%;
-		  background: var(--gradient-soft-blue-purple);
-		  display: flex;
-		  justify-content: center;
-		  align-items: center;
-		  z-index: 10;
-		  border-radius: 15px;
-		  -webkit-backdrop-filter: blur(8px);
-		  backdrop-filter: blur(8px);
+			position: absolute;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background: var(--gradient-soft-blue-purple);
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			z-index: 10;
+			border-radius: 15px;
+			-webkit-backdrop-filter: blur(8px);
+			backdrop-filter: blur(8px);
 		}
-		
+
 		/* 分数显示 - 五色渐变 */
 		.score-display {
-		  font-size: 3rem;
-		  font-weight: 800;
-		  background: linear-gradient(135deg, #a855f7 0%, #6366f1 25%, #3b82f6 50%, #0ea5e9 75%, #06b6d4 100%);
-		  -webkit-background-clip: text;
-		  background-clip: text;
-		  color: transparent;
+			font-size: 3rem;
+			font-weight: 800;
+			background: linear-gradient(135deg, #a855f7 0%, #6366f1 25%, #3b82f6 50%, #0ea5e9 75%, #06b6d4 100%);
+			-webkit-background-clip: text;
+			background-clip: text;
+			color: transparent;
 		}
-		
+
 		/* 表单控件 - 五色渐变风格 */
-		.form-select, .form-control {
-		  background: var(--gradient-soft-blue-purple); 
-		  border: 1px solid rgba(224, 231, 255, 0.6);
-		  transition: all 0.3s;
+		.form-select,
+		.form-control {
+			background: var(--gradient-soft-blue-purple);
+			border: 1px solid rgba(224, 231, 255, 0.6);
+			transition: all 0.3s;
 		}
-		.form-select:focus, .form-control:focus {
-		  background: var(--gradient-soft-blue-purple); 
-		  border-color: #12aa9ca2;
-		  box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.15);
+
+		.form-select:focus,
+		.form-control:focus {
+			background: var(--gradient-soft-blue-purple);
+			border-color: #12aa9ca2;
+			box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.15);
 		}
-		
+
 		/* Checkbox 样式 */
 		.form-check-input {
-		  background-color: rgba(255, 255, 255, 0.5);
-		  border: 1px solid rgba(224, 231, 255, 0.8);
+			background-color: rgba(255, 255, 255, 0.5);
+			border: 1px solid rgba(224, 231, 255, 0.8);
 		}
+
 		.form-check-input:checked {
-		  background-color: #12aa9ca2;
-		  border-color: #12aa9ca2;
+			background-color: #12aa9ca2;
+			border-color: #12aa9ca2;
 		}
+
 		.form-check-input:focus {
-		  box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.15);
+			box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.15);
 		}
-		
+
 		/* Range slider 样式 */
 		.form-range::-webkit-slider-runnable-track {
-		  background: var(--gradient-soft-blue-purple);
+			background: var(--gradient-soft-blue-purple);
 		}
+
 		.form-range::-webkit-slider-thumb {
-		  background: #12aa9ca2;
+			background: #12aa9ca2;
 		}
+
 		.form-range:focus::-webkit-slider-thumb {
-		  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+			box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
 		}
-		
+
 		.glow-btn-inner:hover {
-		  background: var(--gradient-soft-blue-purple); 
+			background: var(--gradient-soft-blue-purple);
 		}
+
 		.glow-btn-inner:focus,
 		.glow-btn-inner:active {
-		  background: var(--gradient-soft-blue-purple);
-		  outline: none;
-		  box-shadow: none;
+			background: var(--gradient-soft-blue-purple);
+			outline: none;
+			box-shadow: none;
 		}
 	</style>
 </head>
+
 <body>
 	<!-- 五色渐变背景 -->
 	<div class="bg-blob-container">
@@ -132,7 +153,7 @@
 	<nav class="navbar navbar-expand-lg shadow-sm mb-4" backdrop-filter: blur(10px);">
 		<div class="container">
 			<a class="navbar-brand fw-bold" style="color: #12aa9ca2;" href="/">
-				<i class="fas fa-robot me-2"></i>自动答题助手 </a>
+				<i class="fas fa-robot me-2"></i>智能答题助手 </a>
 			<span class="navbar-text ms-3 border-start ps-3" style="color: #64748b;"> 智能模拟考试 </span>
 			<div class="ms-auto">
 				<a href="/" class="btn btn-sm rounded-pill px-3" style="border: 2px solid #12aa9ca2; color: #12aa9ca2;">
@@ -152,7 +173,8 @@
 					<form id="examForm">
 						<div class="row g-3">
 							<div class="col-md-6">
-								<label class="form-label fw-bold"><i class="fas fa-book me-2 text-primary"></i>科目</label>
+								<label class="form-label fw-bold"><i
+										class="fas fa-book me-2 text-primary"></i>科目</label>
 								<select class="form-select" id="subject" required>
 									<option value="语文">语文</option>
 									<option value="数学" selected>数学</option>
@@ -166,7 +188,8 @@
 								</select>
 							</div>
 							<div class="col-md-6">
-								<label class="form-label fw-bold"><i class="fas fa-graduation-cap me-2 text-info"></i>年级</label>
+								<label class="form-label fw-bold"><i
+										class="fas fa-graduation-cap me-2 text-info"></i>年级</label>
 								<select class="form-select" id="grade">
 									<option value="小学">小学</option>
 									<option value="初中" selected>初中</option>
@@ -174,11 +197,14 @@
 								</select>
 							</div>
 							<div class="col-12">
-								<label class="form-label fw-bold"><i class="fas fa-tag me-2 text-warning"></i>核心知识点</label>
-								<input type="text" class="form-control" id="keypoint" placeholder="例如：二次函数、力学、定语从句..." required>
+								<label class="form-label fw-bold"><i
+										class="fas fa-tag me-2 text-warning"></i>核心知识点</label>
+								<input type="text" class="form-control" id="keypoint" placeholder="例如：二次函数、力学、定语从句..."
+									required>
 							</div>
 							<div class="col-12">
-								<label class="form-label fw-bold mb-2"><i class="fas fa-shapes me-2 text-success"></i>题型</label>
+								<label class="form-label fw-bold mb-2"><i
+										class="fas fa-shapes me-2 text-success"></i>题型</label>
 								<div class="d-flex gap-3 flex-wrap">
 									<div class="form-check">
 										<input class="form-check-input" type="checkbox" value="单选题" id="type1" checked>
@@ -199,8 +225,11 @@
 								</div>
 							</div>
 							<div class="col-12">
-								<label class="form-label fw-bold"><i class="fas fa-layer-group me-2 text-secondary"></i>题目数量: <span id="countVal" class="text-primary">3</span></label>
-								<input type="range" class="form-range" id="count" min="1" max="10" value="3" oninput="document.getElementById('countVal').innerText=this.value">
+								<label class="form-label fw-bold"><i
+										class="fas fa-layer-group me-2 text-secondary"></i>题目数量: <span id="countVal"
+										class="text-primary">3</span></label>
+								<input type="range" class="form-range" id="count" min="1" max="10" value="3"
+									oninput="document.getElementById('countVal').innerText=this.value">
 							</div>
 							<div class="col-12 mt-4">
 								<button type="submit" class="btn btn-modern btn-primary-gradient w-100 py-3">
@@ -211,7 +240,8 @@
 					<!-- 加载遮罩 -->
 					<div id="loadingMask" class="loading-overlay" style="display: none;">
 						<div class="text-center">
-							<div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+							<div class="spinner-border text-primary mb-3" role="status"
+								style="width: 3rem; height: 3rem;"></div>
 							<p class="h5 text-primary fw-bold" id="loadingText">正在出题...</p>
 							<small class="text-muted">这可能需要几秒钟，请稍候</small>
 						</div>
@@ -267,7 +297,9 @@
 		</div>
 	</div>
 	<!-- 浮动错题本按钮 -->
-	<button class="btn btn-warning rounded-circle shadow-lg position-fixed bottom-0 end-0 m-4 p-3" style="width: 60px; height: 60px; z-index: 1000;" onclick="Notebook.refreshAll(); new bootstrap.Offcanvas(document.getElementById('notebookDrawer')).show();">
+	<button class="btn btn-warning rounded-circle shadow-lg position-fixed bottom-0 end-0 m-4 p-3"
+		style="width: 60px; height: 60px; z-index: 1000;"
+		onclick="Notebook.refreshAll(); new bootstrap.Offcanvas(document.getElementById('notebookDrawer')).show();">
 		<i class="fas fa-book-open text-white fs-4"></i>
 	</button>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -279,13 +311,15 @@
 	<script src="{{ url_for('static', filename='js/simulation-exam.js') }}"></script>
 	<script>
 		window.MathJax = {
-		    tex: {
-		        inlineMath: [['$', '$'], ['\\(', '\\)']],
-		        displayMath: [['$$', '$$'], ['\\[', '\\]']]
-		    }
+			tex: {
+				inlineMath: [['$', '$'], ['\\(', '\\)']],
+				displayMath: [['$$', '$$'], ['\\[', '\\]']]
+			}
 		};
 	</script>
 	<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
-	<script src="https://registry.npmmirror.com/page-agent/1.6.2/files/dist/iife/page-agent.demo.js" crossorigin="true"></script>
+	<script src="https://registry.npmmirror.com/page-agent/1.6.2/files/dist/iife/page-agent.demo.js"
+		crossorigin="true"></script>
 </body>
+
 </html>

@@ -24,6 +24,7 @@ Major_historical_events.html
 .lingma/
 # 数据目录（任意位置的 data 文件夹）
 **/data/
+img/
 # 日志目录
 logs/
 test/

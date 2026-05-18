@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>智慧档案库 - 自动答题助手</title>
+    <title>智慧档案库 - 智能答题助手</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -32,8 +33,8 @@
         .nav-glass {
             background: rgba(255, 255, 255, 0.8);
             backdrop-filter: blur(10px);
-            border-bottom: 1px solid rgba(255,255,255,0.3);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
         }
 
         .card-custom {
@@ -49,7 +50,7 @@
 
         .card-custom:hover {
             transform: translateY(-5px);
-            box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.12);
         }
 
         .category-tag {
@@ -94,6 +95,7 @@
             color: #6c757d;
             user-select: none;
         }
+
         .filter-pill.active {
             background: var(--primary-color);
             color: white;
@@ -102,10 +104,21 @@
         }
 
         /* 详情弹窗 Markdown 样式 */
-        #modalBody h6 { font-size: 1.1rem; }
-        #modalBody hr { opacity: 0.1; }
-        .modal-ans-area { background: #f0f7ff; padding: 15px; border-radius: 10px; border: 1px solid #d0e3ff; }
-        
+        #modalBody h6 {
+            font-size: 1.1rem;
+        }
+
+        #modalBody hr {
+            opacity: 0.1;
+        }
+
+        .modal-ans-area {
+            background: #f0f7ff;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #d0e3ff;
+        }
+
         /* 修复模态框中数学公式或长文本溢出断裂排版的问题 */
         #modalBody .mathjax-process {
             overflow-x: auto;
@@ -114,14 +127,16 @@
             word-break: break-word;
             max-width: 100%;
         }
+
         /* 针对 MathJax 3.x 生成的块级独立公式，允许其在较窄屏幕上横向滚动，避免撑破容器 */
         #modalBody .mathjax-process mjx-container[display="true"] {
             overflow-x: auto;
             overflow-y: hidden;
             max-width: 100%;
-            padding-bottom: 0.5rem; /* 避免横向滚动条遮盖公式底部 */
+            padding-bottom: 0.5rem;
+            /* 避免横向滚动条遮盖公式底部 */
         }
-        
+
         .summary-text {
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -132,194 +147,196 @@
         }
     </style>
 </head>
+
 <body>
 
-<nav class="navbar nav-glass sticky-top mb-4">
-    <div class="container">
-        <a class="btn btn-outline-secondary btn-sm" href="/">
-            <i class="fas fa-arrow-left me-1"></i> 返回首页
-        </a>
-        <span class="navbar-brand mb-0 h1 fw-bold text-dark">
-            <i class="fas fa-archive text-primary me-2"></i>智慧档案库
-        </span>
-        <div class="d-flex align-items-center">
-            <small class="text-muted" id="recordCount">共 0 条记录</small>
-        </div>
-    </div>
-</nav>
-
-<div class="container pb-5">
-    {% if current_user.is_authenticated %}
-    <div class="d-flex flex-wrap gap-2 mb-4 justify-content-center" id="filterContainer">
-        <div class="badge rounded-pill filter-pill px-3 py-2 active" data-cat="全部">全部</div>
-    </div>
-
-    <div class="row g-4" id="historyWrapper">
-        <div class="col-12 text-center py-5">
-            <div class="spinner-border text-primary" role="status"></div>
-            <p class="mt-2 text-muted">正在检索档案...</p>
-        </div>
-    </div>
-    {% else %}
-    <div class="text-center py-5 mt-5">
-        <div class="mb-4">
-            <i class="fas fa-archive fa-4x text-secondary opacity-25"></i>
-        </div>
-        <h4 class="text-secondary fw-bold mb-3">登录账号解锁更多内容</h4>
-        <p class="text-muted mb-4 small">登录后可查看所有的答题历史与解析</p>
-        <a href="{{ url_for('auth.login') }}" class="btn btn-success rounded-pill px-5 py-2 shadow-sm">
-            立即登录 <i class="fas fa-arrow-right ms-2"></i>
-        </a>
-    </div>
-    {% endif %}
-</div>
-
-<div class="modal fade" id="detailModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
-            <div class="modal-header bg-light border-0">
-                <h5 class="modal-title fw-bold" id="modalTitle">题目详情</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    <nav class="navbar nav-glass sticky-top mb-4">
+        <div class="container">
+            <a class="btn btn-outline-secondary btn-sm" href="/">
+                <i class="fas fa-arrow-left me-1"></i> 返回首页
+            </a>
+            <span class="navbar-brand mb-0 h1 fw-bold text-dark">
+                <i class="fas fa-archive text-primary me-2"></i>智慧档案库
+            </span>
+            <div class="d-flex align-items-center">
+                <small class="text-muted" id="recordCount">共 0 条记录</small>
             </div>
-            <div class="modal-body p-4" id="modalBody"></div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% if current_user.is_authenticated %}
+        <div class="d-flex flex-wrap gap-2 mb-4 justify-content-center" id="filterContainer">
+            <div class="badge rounded-pill filter-pill px-3 py-2 active" data-cat="全部">全部</div>
+        </div>
+
+        <div class="row g-4" id="historyWrapper">
+            <div class="col-12 text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted">正在检索档案...</p>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5 mt-5">
+            <div class="mb-4">
+                <i class="fas fa-archive fa-4x text-secondary opacity-25"></i>
+            </div>
+            <h4 class="text-secondary fw-bold mb-3">登录账号解锁更多内容</h4>
+            <p class="text-muted mb-4 small">登录后可查看所有的答题历史与解析</p>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-success rounded-pill px-5 py-2 shadow-sm">
+                立即登录 <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-header bg-light border-0">
+                    <h5 class="modal-title fw-bold" id="modalTitle">题目详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4" id="modalBody"></div>
+            </div>
         </div>
     </div>
-</div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://registry.npmmirror.com/page-agent/1.6.2/files/dist/iife/page-agent.demo.js" crossorigin="true"></script>
-<script>
-let allHistoryData = [];
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://registry.npmmirror.com/page-agent/1.6.2/files/dist/iife/page-agent.demo.js"
+        crossorigin="true"></script>
+    <script>
+        let allHistoryData = [];
 
-function ensureMathWrap(text) {
-    if (!text) return '';
-    let t = text.trim();
-    if (t.startsWith('$') || t.startsWith('\\[') || t.startsWith('\\(')) return text;
-    if (t.includes('$')) return text;
-    
-    let hasMathFeatures = t.includes('\\') || t.includes('^');
-    if (!hasMathFeatures) return text;
-    
-    // 计算中文字符占比
-    let chineseCount = (t.match(/[\u4e00-\u9fa5]/g) || []).length;
-    let totalLen = t.length;
-    
-    if (chineseCount <= 2 || chineseCount / totalLen < 0.15) {
-        // 纯数学表达式（中文极少），整体包裹
-        return '$$' + t + '$$';
-    }
-    
-    t = t.replace(/((?:[a-zA-Z0-9_.=+\-*/()]+)?(?:\\[a-zA-Z]+(?:\{[^}]*\})*|[a-zA-Z0-9_]+\^[a-zA-Z0-9_{}.+\-]+)(?:[a-zA-Z0-9_.=+\-*/(){}\\^]*(?:\\[a-zA-Z]+(?:\{[^}]*\})*|[a-zA-Z0-9_]+\^[a-zA-Z0-9_{}.+\-]+))*(?:[a-zA-Z0-9_.=+\-*/()]*)?)/g, (match) => {
-        if (/\\[a-zA-Z]|\^/.test(match)) {
-            return '$' + match + '$';
+        function ensureMathWrap(text) {
+            if (!text) return '';
+            let t = text.trim();
+            if (t.startsWith('$') || t.startsWith('\\[') || t.startsWith('\\(')) return text;
+            if (t.includes('$')) return text;
+
+            let hasMathFeatures = t.includes('\\') || t.includes('^');
+            if (!hasMathFeatures) return text;
+
+            // 计算中文字符占比
+            let chineseCount = (t.match(/[\u4e00-\u9fa5]/g) || []).length;
+            let totalLen = t.length;
+
+            if (chineseCount <= 2 || chineseCount / totalLen < 0.15) {
+                // 纯数学表达式（中文极少），整体包裹
+                return '$$' + t + '$$';
+            }
+
+            t = t.replace(/((?:[a-zA-Z0-9_.=+\-*/()]+)?(?:\\[a-zA-Z]+(?:\{[^}]*\})*|[a-zA-Z0-9_]+\^[a-zA-Z0-9_{}.+\-]+)(?:[a-zA-Z0-9_.=+\-*/(){}\\^]*(?:\\[a-zA-Z]+(?:\{[^}]*\})*|[a-zA-Z0-9_]+\^[a-zA-Z0-9_{}.+\-]+))*(?:[a-zA-Z0-9_.=+\-*/()]*)?)/g, (match) => {
+                if (/\\[a-zA-Z]|\^/.test(match)) {
+                    return '$' + match + '$';
+                }
+                return match;
+            });
+            return t;
         }
-        return match;
-    });
-    return t;
-}
 
-function renderMarkdownWithMath(text) {
-    if (!text) return '';
-    text = ensureMathWrap(text); 
-    const mathBlocks = [];
-    const mathRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$\n]*?\$)/g;
-    
-    let processedText = text.replace(mathRegex, (match) => {
-        mathBlocks.push(match.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
-        return `@@MATH_BLOCK_${mathBlocks.length - 1}@@`;
-    });
-    
-    let html = marked.parse(processedText);
-    
-    html = html.replace(/@@MATH_BLOCK_(\d+)@@/g, (match, index) => {
-        return mathBlocks[index];
-    });
-    
-    return html;
-}
+        function renderMarkdownWithMath(text) {
+            if (!text) return '';
+            text = ensureMathWrap(text);
+            const mathBlocks = [];
+            const mathRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$\n]*?\$)/g;
 
-function getSafeSummary(text) {
-    if (!text) return '';
-    text = ensureMathWrap(text); 
-    const mathBlocks = [];
-    const mathRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$\n]*?\$)/g;
-    
-    let processed = text.replace(mathRegex, (match) => {
-        mathBlocks.push(match.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
-        return `@@MATH_BLOCK_${mathBlocks.length - 1}@@`;
-    });
-    
-    processed = processed.replace(/<[^>]*>/g, '');
-    processed = processed.replace(/\n/g, ' ');
-    processed = processed.replace(/!\[.*?\]\(.*?\)/g, '[图片]');
-    processed = processed.replace(/\[(.*?)\]\(.*?\)/g, '$1');
-    processed = processed.replace(/^[#*-]\s+/gm, '');
-    processed = processed.replace(/[`~]/g, '');
-    
-    // 5. 还原公式
-    processed = processed.replace(/@@MATH_BLOCK_(\d+)@@/g, (match, index) => {
-        return mathBlocks[index];
-    });
-    
-    return processed.trim();
-}
+            let processedText = text.replace(mathRegex, (match) => {
+                mathBlocks.push(match.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+                return `@@MATH_BLOCK_${mathBlocks.length - 1}@@`;
+            });
 
-// 1. 加载数据
-async function loadHistory() {
-    try {
-        const response = await fetch('/api/history-data');
-        allHistoryData = await response.json();
+            let html = marked.parse(processedText);
 
-        // 更新总数显示
-        document.getElementById('recordCount').innerText = `共 ${allHistoryData.length} 条记录`;
+            html = html.replace(/@@MATH_BLOCK_(\d+)@@/g, (match, index) => {
+                return mathBlocks[index];
+            });
 
-        // 动态创建分类过滤器
-        createFilterPills();
+            return html;
+        }
 
-        // 初次渲染全部数据
-        renderCards(allHistoryData);
-    } catch (e) {
-        console.error("加载历史失败", e);
-        document.getElementById('historyWrapper').innerHTML = '<div class="text-center text-danger">数据加载失败</div>';
-    }
-}
+        function getSafeSummary(text) {
+            if (!text) return '';
+            text = ensureMathWrap(text);
+            const mathBlocks = [];
+            const mathRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$[^$\n]*?\$)/g;
 
-// 2. 自动提取所有存在的学科分类并生成按钮
-function createFilterPills() {
-    const container = document.getElementById('filterContainer');
+            let processed = text.replace(mathRegex, (match) => {
+                mathBlocks.push(match.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+                return `@@MATH_BLOCK_${mathBlocks.length - 1}@@`;
+            });
 
-    // 提取不重复的分类
-    const categories = [...new Set(allHistoryData.map(item => item.category || '其他'))];
+            processed = processed.replace(/<[^>]*>/g, '');
+            processed = processed.replace(/\n/g, ' ');
+            processed = processed.replace(/!\[.*?\]\(.*?\)/g, '[图片]');
+            processed = processed.replace(/\[(.*?)\]\(.*?\)/g, '$1');
+            processed = processed.replace(/^[#*-]\s+/gm, '');
+            processed = processed.replace(/[`~]/g, '');
 
-    // 只保留“全部”按钮，其他的清空重加
-    container.innerHTML = `<div class="badge rounded-pill filter-pill px-3 py-2 active" data-cat="全部">全部</div>`;
+            // 5. 还原公式
+            processed = processed.replace(/@@MATH_BLOCK_(\d+)@@/g, (match, index) => {
+                return mathBlocks[index];
+            });
 
-    categories.forEach(cat => {
-        const pill = document.createElement('div');
-        pill.className = 'badge rounded-pill filter-pill px-3 py-2';
-        pill.innerText = cat;
-        pill.setAttribute('data-cat', cat);
-        pill.onclick = () => filterData(cat);
-        container.appendChild(pill);
-    });
+            return processed.trim();
+        }
 
-    // 给“全部”按钮绑定事件
-    container.querySelector('[data-cat="全部"]').onclick = () => filterData('全部');
-}
+        // 1. 加载数据
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history-data');
+                allHistoryData = await response.json();
 
-// 3. 渲染数据卡片
-function renderCards(data) {
-    const wrapper = document.getElementById('historyWrapper');
-    if (data.length === 0) {
-        wrapper.innerHTML = `<div class="col-12 text-center py-5 text-muted"><h3>📭 暂无记录</h3></div>`;
-        return;
-    }
+                // 更新总数显示
+                document.getElementById('recordCount').innerText = `共 ${allHistoryData.length} 条记录`;
 
-    wrapper.innerHTML = data.map(item => {
-        // 防止解析失败
-        const safeItem = JSON.stringify(item).replace(/'/g, "&apos;").replace(/"/g, "&quot;");
+                // 动态创建分类过滤器
+                createFilterPills();
 
-        return `
+                // 初次渲染全部数据
+                renderCards(allHistoryData);
+            } catch (e) {
+                console.error("加载历史失败", e);
+                document.getElementById('historyWrapper').innerHTML = '<div class="text-center text-danger">数据加载失败</div>';
+            }
+        }
+
+        // 2. 自动提取所有存在的学科分类并生成按钮
+        function createFilterPills() {
+            const container = document.getElementById('filterContainer');
+
+            // 提取不重复的分类
+            const categories = [...new Set(allHistoryData.map(item => item.category || '其他'))];
+
+            // 只保留“全部”按钮，其他的清空重加
+            container.innerHTML = `<div class="badge rounded-pill filter-pill px-3 py-2 active" data-cat="全部">全部</div>`;
+
+            categories.forEach(cat => {
+                const pill = document.createElement('div');
+                pill.className = 'badge rounded-pill filter-pill px-3 py-2';
+                pill.innerText = cat;
+                pill.setAttribute('data-cat', cat);
+                pill.onclick = () => filterData(cat);
+                container.appendChild(pill);
+            });
+
+            // 给“全部”按钮绑定事件
+            container.querySelector('[data-cat="全部"]').onclick = () => filterData('全部');
+        }
+
+        // 3. 渲染数据卡片
+        function renderCards(data) {
+            const wrapper = document.getElementById('historyWrapper');
+            if (data.length === 0) {
+                wrapper.innerHTML = `<div class="col-12 text-center py-5 text-muted"><h3>📭 暂无记录</h3></div>`;
+                return;
+            }
+
+            wrapper.innerHTML = data.map(item => {
+                // 防止解析失败
+                const safeItem = JSON.stringify(item).replace(/'/g, "&apos;").replace(/"/g, "&quot;");
+
+                return `
         <div class="col-md-6 col-lg-4">
             <div class="card card-custom p-4 position-relative shadow-sm">
                 <span class="category-tag">${item.category || '其他'}</span>
@@ -339,40 +356,40 @@ function renderCards(data) {
                 </div>
             </div>
         </div>`;
-    }).join('');
+            }).join('');
 
-    // 渲染完后触发 MathJax
-    if (window.MathJax && window.MathJax.typesetPromise) {
-        MathJax.typesetPromise([wrapper]);
-    }
-}
+            // 渲染完后触发 MathJax
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                MathJax.typesetPromise([wrapper]);
+            }
+        }
 
-// 4. 筛选功能
-function filterData(category) {
-    // 切换按钮高亮
-    document.querySelectorAll('.filter-pill').forEach(el => {
-        el.classList.toggle('active', el.getAttribute('data-cat') === category);
-    });
+        // 4. 筛选功能
+        function filterData(category) {
+            // 切换按钮高亮
+            document.querySelectorAll('.filter-pill').forEach(el => {
+                el.classList.toggle('active', el.getAttribute('data-cat') === category);
+            });
 
-    const filtered = category === '全部'
-        ? allHistoryData
-        : allHistoryData.filter(item => (item.category || '其他') === category);
+            const filtered = category === '全部'
+                ? allHistoryData
+                : allHistoryData.filter(item => (item.category || '其他') === category);
 
-    renderCards(filtered);
-}
+            renderCards(filtered);
+        }
 
-// 5. 弹窗显示详情
-function showFullDetail(item) {
-    const modalBody = document.getElementById('modalBody');
-    const modalTitle = document.getElementById('modalTitle');
+        // 5. 弹窗显示详情
+        function showFullDetail(item) {
+            const modalBody = document.getElementById('modalBody');
+            const modalTitle = document.getElementById('modalTitle');
 
-    modalTitle.innerText = `[${item.category || '其他'}] 解析详情`;
+            modalTitle.innerText = `[${item.category || '其他'}] 解析详情`;
 
-    const questionHtml = renderMarkdownWithMath(item.question);
-    const answerHtml = renderMarkdownWithMath(item.answer);
-    const reasonHtml = renderMarkdownWithMath(item.reason || '暂无答案解析');
+            const questionHtml = renderMarkdownWithMath(item.question);
+            const answerHtml = renderMarkdownWithMath(item.answer);
+            const reasonHtml = renderMarkdownWithMath(item.reason || '暂无答案解析');
 
-    const finalHtml = `
+            const finalHtml = `
 <div class="mb-4">
     <h6 class="fw-bold text-primary mb-2">题目内容</h6>
     <div class="mathjax-process">${questionHtml}</div>
@@ -391,27 +408,28 @@ function showFullDetail(item) {
 </div>
     `;
 
-    modalBody.innerHTML = finalHtml;
+            modalBody.innerHTML = finalHtml;
 
-    const modalEl = document.getElementById('detailModal');
-    const modalInstance = new bootstrap.Modal(modalEl);
+            const modalEl = document.getElementById('detailModal');
+            const modalInstance = new bootstrap.Modal(modalEl);
 
-    // Modal 完全显示后再渲染 MathJax，替代不可靠的 setTimeout
-    const onShown = () => {
-        if (window.MathJax) MathJax.typesetPromise([modalBody]);
-        modalEl.removeEventListener('shown.bs.modal', onShown);
-    };
-    modalEl.addEventListener('shown.bs.modal', onShown);
+            // Modal 完全显示后再渲染 MathJax，替代不可靠的 setTimeout
+            const onShown = () => {
+                if (window.MathJax) MathJax.typesetPromise([modalBody]);
+                modalEl.removeEventListener('shown.bs.modal', onShown);
+            };
+            modalEl.addEventListener('shown.bs.modal', onShown);
 
-    modalInstance.show();
-}
-</script>
+            modalInstance.show();
+        }
+    </script>
 
-{% if current_user.is_authenticated %}
-<script>
-    document.addEventListener('DOMContentLoaded', loadHistory);
-</script>
-{% endif %}
+    {% if current_user.is_authenticated %}
+    <script>
+        document.addEventListener('DOMContentLoaded', loadHistory);
+    </script>
+    {% endif %}
 
 </body>
+
 </html>

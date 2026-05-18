@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>自动答题助手</title>
+	<title>智能答题助手</title>
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -19,6 +20,7 @@
 	<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 </head>
+
 <body>
 	<div class="bg-blob-container">
 		<div class="bg-blob bg-blob-purple" style="top: -10%; left: -10%;"></div>
@@ -28,13 +30,15 @@
 	<!-- 顶部导航栏 -->
 	<div class="app-header-bar">
 		<!-- 用户状态组件 -->
-		<div class="user-status-container"> {% if current_user.is_authenticated %} 
-            <a href="{{ url_for('auth.profile') }}" class="user-greeting text-decoration-none" style="color: inherit;" title="个人中心">
-                <i class="fas fa-user-circle me-1"></i> {{ current_user.username }}
-            </a>
+		<div class="user-status-container"> {% if current_user.is_authenticated %}
+			<a href="{{ url_for('auth.profile') }}" class="user-greeting text-decoration-none" style="color: inherit;"
+				title="个人中心">
+				<i class="fas fa-user-circle me-1"></i> {{ current_user.username }}
+			</a>
 			<form action="{{ url_for('auth.logout') }}" method="post" style="display: inline;">
 				<button type="submit" class="btn-logout" title="退出登录"><i class="fas fa-sign-out-alt"></i></button>
-			</form> {% else %} <a href="{{ url_for('auth.login') }}" class="btn-login-header"><i class="fas fa-sign-in-alt me-1"></i> 登录</a> {% endif %}
+			</form> {% else %} <a href="{{ url_for('auth.login') }}" class="btn-login-header"><i
+					class="fas fa-sign-in-alt me-1"></i> 登录</a> {% endif %}
 		</div>
 		<div class="clock-container">
 			<span id="hour" class="clock-unit">00</span><span class="colon">:</span>
@@ -46,17 +50,21 @@
 		<div class="row justify-content-center">
 			<div class="col-lg-9 col-md-11">
 				<div class="text-center mb-5 mt-4 space-y-3 slide-in">
-					<h1 class="redesign-header-title"> 智慧答题助手 </h1>
+					<h1 class="redesign-header-title"> 智能答题助手 </h1>
 					<p class="redesign-header-subtitle"> 机器学习赋能 · 多模态融合学习引擎 </p>
 				</div>
 				<div class="card main-card p-5 mb-4 slide-in " style="margin-top: -35px;">
 					<div class="mb-3 position-relative" style="margin-top: -15px; margin-bottom: 10px;">
-						<textarea id="rawText" class="form-control custom-textarea" rows="4" placeholder="✨ 请在此输入题目文本，或粘贴题目内容..."></textarea>
-						<button class="btn btn-sm btn-clear-corner position-absolute top-0 end-0 m-2" onclick="document.getElementById('rawText').value=''" title="清空">
+						<textarea id="rawText" class="form-control custom-textarea" rows="4"
+							placeholder="✨ 请在此输入题目文本，或粘贴题目内容..."></textarea>
+						<button class="btn btn-sm btn-clear-corner position-absolute top-0 end-0 m-2"
+							onclick="document.getElementById('rawText').value=''" title="清空">
 							<i class="fas fa-times"></i>
 						</button>
-						<input type="file" id="docUpload" accept=".pdf,.docx,.txt" style="display: none;" onchange="SearchEngine.handleDocUpload()">
-						<button class="btn btn-sm btn-doc-corner position-absolute bottom-0 end-0 m-2" onclick="document.getElementById('docUpload').click()" title="文档识别">
+						<input type="file" id="docUpload" accept=".pdf,.docx,.txt" style="display: none;"
+							onchange="SearchEngine.handleDocUpload()">
+						<button class="btn btn-sm btn-doc-corner position-absolute bottom-0 end-0 m-2"
+							onclick="document.getElementById('docUpload').click()" title="文档识别">
 							<i class="fas fa-file-alt me-1"></i> 文档识别 </button>
 					</div>
 					<div class="row g-2 mb-3">
@@ -68,8 +76,10 @@
 							</div>
 						</div>
 						<div class="col-md-3">
-							<input type="file" id="imageUpload" accept="image/*" style="display: none;" onchange="SearchEngine.handleImageUpload()">
-							<button class="btn btn-modern btn-camera-outline w-100 h-100" onclick="document.getElementById('imageUpload').click()">
+							<input type="file" id="imageUpload" accept="image/*" style="display: none;"
+								onchange="SearchEngine.handleImageUpload()">
+							<button class="btn btn-modern btn-camera-outline w-100 h-100"
+								onclick="document.getElementById('imageUpload').click()">
 								<i class="fas fa-camera me-2"></i> 图片识别 </button>
 						</div>
 						<div class="col-md-3">
@@ -91,7 +101,8 @@
 								<span id="sourceBadge" class="badge bg-primary">智能检索</span>
 							</div>
 							<div class="d-flex align-items-center">
-								<button id="toggleMistakeBtn" class="btn btn-sm btn-outline-secondary ms-2" title="加入错题本">
+								<button id="toggleMistakeBtn" class="btn btn-sm btn-outline-secondary ms-2"
+									title="加入错题本">
 									<i class="far fa-star"></i>
 								</button>
 							</div>
@@ -105,7 +116,8 @@
 									<i class="far fa-copy me-1"></i><span id="copyTip">复制</span>
 								</button>
 							</div>
-							<div class="p-3 bg-success-subtle text-success rounded border border-success-subtle fw-bold mathjax-process" id="targetAnswer"> 等待搜索... </div>
+							<div class="p-3 bg-success-subtle text-success rounded border border-success-subtle fw-bold mathjax-process"
+								id="targetAnswer"> 等待搜索... </div>
 						</div>
 						<div class="card-footer bg-white p-4">
 							<h6 class="fw-bold mb-3"><i class="fas fa-book-open me-2 text-primary"></i>题目解析</h6>
@@ -179,7 +191,8 @@
 									<i class="fas fa-spell-check text-info"></i>
 									<span>作文批改</span>
 								</a>
-								<a href="https://www.tingclass.net/zuowen/" target="_blank" class="sub-func-btn-compact">
+								<a href="https://www.tingclass.net/zuowen/" target="_blank"
+									class="sub-func-btn-compact">
 									<i class="fas fa-globe text-info"></i>
 									<span>作文大全</span>
 								</a>
@@ -197,8 +210,10 @@
 								</div>
 								<h6 class="fw-bold">综合科</h6>
 							</button>
-							<div class="compact-sub-menu menu-end" style="right: 0; left: auto; transform: translateY(10px);">
-								<a href="{{ url_for('page.Major_historical_events_page') }}" class="sub-func-btn-compact">
+							<div class="compact-sub-menu menu-end"
+								style="right: 0; left: auto; transform: translateY(10px);">
+								<a href="{{ url_for('page.Major_historical_events_page') }}"
+									class="sub-func-btn-compact">
 									<i class="fas fa-lightbulb text-warning"></i>
 									<span>历史大事件</span>
 								</a>
@@ -224,7 +239,8 @@
 								</div>
 								<h6 class="fw-bold">学习工具</h6>
 							</button>
-							<div class="compact-sub-menu menu-end" style="right: 0; left: auto; transform: translateY(10px);">
+							<div class="compact-sub-menu menu-end"
+								style="right: 0; left: auto; transform: translateY(10px);">
 								<a href="{{ url_for('page.view_history') }}" class="sub-func-btn-compact">
 									<i class="fas fa-history text-secondary"></i>
 									<span>历史记录</span>
@@ -244,15 +260,19 @@
 							</div>
 						</div>
 						<!-- Mistake Notebook -->
-						<div class="col"> {% if current_user.is_authenticated %} <button class="nav-category-btn" onclick="Notebook.refreshAll(); new bootstrap.Offcanvas(document.getElementById('notebookDrawer')).show();">
+						<div class="col"> {% if current_user.is_authenticated %} <button class="nav-category-btn"
+								onclick="Notebook.refreshAll(); new bootstrap.Offcanvas(document.getElementById('notebookDrawer')).show();">
 								<div class="icon-box bg-purple-500/10 text-purple-600">
 									<i class="fas fa-edit"></i>
 								</div>
 								<h6 class="fw-bold">错题本</h6>
-							</button> {% else %} <a href="{{ url_for('auth.login') }}" class="nav-category-btn text-decoration-none">
+							</button> {% else %} <a href="{{ url_for('auth.login') }}"
+								class="nav-category-btn text-decoration-none">
 								<div class="icon-box bg-secondary-subtle text-secondary position-relative">
 									<i class="fas fa-book"></i>
-									<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+									<span
+										class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+										style="font-size: 0.6rem;">
 										<i class="fas fa-lock"></i>
 									</span>
 								</div>
@@ -275,13 +295,15 @@
 				</div>
 			</div> {% else %} <div class="row slide-in" style="animation-delay: 0.2s;">
 				<div class="col-12 mb-3">
-					<div class="card main-card p-5 text-center h-100 align-items-center justify-content-center" style="min-height: 280px; background: rgba(255,255,255,0.6)!important;">
+					<div class="card main-card p-5 text-center h-100 align-items-center justify-content-center"
+						style="min-height: 280px; background: rgba(255,255,255,0.6)!important;">
 						<div class="mb-3">
 							<i class="fas fa-lock fa-3x text-secondary opacity-25"></i>
 						</div>
 						<h5 class="text-muted mb-3 fw-bold">登录账号解锁更多内容</h5>
 						<p class="text-secondary small mb-4">查看更多学习记录</p>
-						<a href="{{ url_for('auth.login') }}" class="btn btn-success rounded-pill px-4 shadow-sm"> 立即登录 <i class="fas fa-arrow-right ms-2"></i>
+						<a href="{{ url_for('auth.login') }}" class="btn btn-success rounded-pill px-4 shadow-sm"> 立即登录
+							<i class="fas fa-arrow-right ms-2"></i>
 						</a>
 					</div>
 				</div>
@@ -308,13 +330,15 @@
 	<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 	<script>
 		window.MathJax = {
-		        tex: {
-		            inlineMath: [['$', '$'], ['\\(', '\\)']],
-		            displayMath: [['$$', '$$'], ['\\[', '\\]']]
-		        }
-		    };
+			tex: {
+				inlineMath: [['$', '$'], ['\\(', '\\)']],
+				displayMath: [['$$', '$$'], ['\\[', '\\]']]
+			}
+		};
 	</script>
 	<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
-	<script src="https://registry.npmmirror.com/page-agent/1.6.2/files/dist/iife/page-agent.demo.js" crossorigin="true"></script>
+	<script src="https://registry.npmmirror.com/page-agent/1.6.2/files/dist/iife/page-agent.demo.js"
+		crossorigin="true"></script>
 </body>
+
 </html>

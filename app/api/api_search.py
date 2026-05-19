@@ -1,7 +1,8 @@
 import os
 import uuid
 import logging
-from flask import Blueprint, request, jsonify, current_app
+from flask import Blueprint, request, jsonify, current_app, session
+from datetime import datetime
 from werkzeug.utils import secure_filename
 import filetype
 from app.models import UserHistory
@@ -24,6 +25,25 @@ def allowed_file(filename, allowed_set):
 # ----------------------------------------------------------------
 # 核心路由：语义搜索接口 (ML 矩阵架构)
 # ----------------------------------------------------------------
+
+def check_guest_limit():
+    """
+    检查未登录用户的每日调用限制。
+    如果超出限制，返回 True 和错误消息；否则返回 False 和 None。
+    """
+    if current_user.is_authenticated:
+        return False, None
+    
+    today = datetime.now().strftime('%Y-%m-%d')
+    usage_key = f"guest_usage_{today}"
+    current_usage = session.get(usage_key, 0)
+    
+    limit = 5
+    if current_usage >= limit:
+        return True, "每日搜题次数已达上限，请登录后继续使用！"
+        
+    session[usage_key] = current_usage + 1
+    return False, None
 @search_bp.route('/search', methods=['POST'])
 def search_question():
     if not nlp_engine.is_ready:
@@ -32,6 +52,10 @@ def search_question():
     user_query = request.json.get('query', '').strip()
     if not user_query:
         return jsonify({"success": False, "message": "请输入题目"})
+
+    is_limited, limit_msg = check_guest_limit()
+    if is_limited:
+        return jsonify({"success": False, "message": limit_msg, "require_login": True}), 403
 
     user_id = current_user.id if current_user.is_authenticated else None
     app = current_app._get_current_object()
@@ -52,7 +76,9 @@ def search_question():
             }
         }
 
-    owner = str(user_id) if user_id else request.cookies.get('session', 'anon')
+    if 'guest_id' not in session:
+        session['guest_id'] = str(uuid.uuid4())
+    owner = str(user_id) if user_id else session['guest_id']
     task_id = task_mgr.submit(_search, app=app, owner=owner)
     return jsonify({"success": True, "task_id": task_id}), 202
 
@@ -76,7 +102,6 @@ def solve():
     return jsonify({"success": True, "task_id": task_id}), 202
 
 @search_bp.route('/solve-image', methods=['POST'])
-@login_required
 def solve_image():
     """视觉路由：图片搜题 (Vision ML)"""
     if not nlp_engine.is_ready:
@@ -85,6 +110,10 @@ def solve_image():
     file = request.files.get('file')
     if not file or not file.filename:
         return jsonify({'success': False, 'message': '无效图片文件'}), 400
+
+    is_limited, limit_msg = check_guest_limit()
+    if is_limited:
+        return jsonify({"success": False, "message": limit_msg, "require_login": True}), 403
     if not allowed_file(file.filename, ALLOWED_IMAGE_EXTS):
         return jsonify({'success': False, 'message': '不支持的图片格式'}), 400
 
@@ -101,7 +130,7 @@ def solve_image():
         os.remove(temp_path)
         return jsonify({'success': False, 'message': '伪装的图片文件已被拦截'}), 400
 
-    uid = current_user.id
+    uid = current_user.id if current_user.is_authenticated else None
     app = current_app._get_current_object()
 
     def _solve_img():
@@ -143,5 +172,8 @@ def solve_image():
         finally:
             if os.path.exists(temp_path): os.remove(temp_path)
 
-    task_id = task_mgr.submit(_solve_img, app=app, owner=str(uid))
+    if 'guest_id' not in session:
+        session['guest_id'] = str(uuid.uuid4())
+    owner = str(uid) if uid else session['guest_id']
+    task_id = task_mgr.submit(_solve_img, app=app, owner=owner)
     return jsonify({'success': True, 'task_id': task_id}), 202

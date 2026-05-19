@@ -18,8 +18,14 @@ from flask_login import login_required, current_user
 api_bp = Blueprint('api', __name__)
 
 def _get_owner():
-    """统一的 owner 标识：登录用户用 ID，未登录用 session cookie"""
-    return str(current_user.id) if current_user.is_authenticated else request.cookies.get('session', 'anon')
+    """统一的 owner 标识：登录用户用 ID，未登录用 session.guest_id"""
+    if current_user.is_authenticated:
+        return str(current_user.id)
+    from flask import session
+    import uuid
+    if 'guest_id' not in session:
+        session['guest_id'] = str(uuid.uuid4())
+    return session['guest_id']
 
 UPLOAD_FOLDER = os.path.join(os.getcwd(), 'instance', 'uploads')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)

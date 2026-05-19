@@ -456,7 +456,7 @@ class NLPService:
                 q_score = idf * (numerator / denominator + self._BM25_DELTA)
                 scores[doc_idx] = scores.get(doc_idx, 0) + q_score
                 
-        # 提取 top_k (如果数据多，建议用 heapq)
+        # 提取 top_k 
         sorted_hits = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]
         return sorted_hits
 

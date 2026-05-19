@@ -2,8 +2,11 @@
  * UI 模块：樱花 + 果冻时钟
  */
 const UIEffects = {
+    _clockInterval: null,
+    _sakuraInterval: null,
     // --- 1. 果冻时钟逻辑 ---
     initClock() {
+        if (this._clockInterval) clearInterval(this._clockInterval);
         const hourEl = document.getElementById('hour');
         const minEl = document.getElementById('minute');
         const secEl = document.getElementById('second');
@@ -35,11 +38,12 @@ const UIEffects = {
         };
 
         updateTime();
-        setInterval(updateTime, 1000);
+        this._clockInterval = setInterval(updateTime, 1000);
     },
 
     // --- 2. 樱花特效逻辑  ---
     initSakura() {
+        if (this._sakuraInterval) clearInterval(this._sakuraInterval);
         const container = document.getElementById('sakura-container');
         if (!container) return;
 
@@ -62,17 +66,21 @@ const UIEffects = {
             }, duration * 1000);
         };
         const fragment = document.createDocumentFragment();
-        for (let i = 0; i < 7; i++) { // 初始数量
+        for (let i = 0; i < 5; i++) { // 初始数量
             createSakura(true, fragment);
         }
         container.appendChild(fragment);
 
-        setInterval(() => createSakura(false), 3500); // 频率降低
+        this._sakuraInterval = setInterval(() => createSakura(false), 4000); // 频率降低
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('turbo:load', () => {
     UIEffects.initClock();
     UIEffects.initSakura();
     console.log("UI Effects 模块已启动 (原版果冻时钟 + 樱花)");
+    
+    if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise().catch((err) => console.error('MathJax error:', err));
+    }
 });

@@ -107,7 +107,7 @@ const Dashboard = {
 /**
  * App.js：程序主入口
  */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('turbo:load', () => {
     console.log("🚀 答题助手已就绪");
 
     // 1. 初始化图表看板

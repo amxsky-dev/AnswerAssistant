@@ -20,6 +20,9 @@ const SearchEngine = {
                 if (typeof Dashboard !== 'undefined') Dashboard.loadData();
             } else {
                 alert("搜索失败: " + result.message);
+                if (result.require_login) {
+                    window.location.href = '/login';
+                }
             }
         } catch (error) {
             console.error("搜索异常:", error);
@@ -149,6 +152,10 @@ const SearchEngine = {
 
             const finalData = result.success ? result.data : result;
 
+            if (result.require_login) {
+                throw new Error("REQUIRE_LOGIN:" + (result.message || "需要登录"));
+            }
+
             if (finalData && finalData.answer) {
                 // 将识别出的题目回填到输入框
                 const rawText = document.getElementById('rawText');
@@ -174,7 +181,10 @@ const SearchEngine = {
 
         } catch (error) {
             console.error("× 流程异常:", error);
-            if (error.message !== "识别失败") {
+            if (error.message && error.message.startsWith("REQUIRE_LOGIN:")) {
+                alert(error.message.replace("REQUIRE_LOGIN:", ""));
+                window.location.href = '/login';
+            } else if (error.message !== "识别失败") {
                 alert("识别出错了: " + error.message);
             }
         } finally {

@@ -75,7 +75,7 @@ const UIEffects = {
     }
 };
 
-document.addEventListener('turbo:load', () => {
+document.addEventListener('DOMContentLoaded', () => {
     UIEffects.initClock();
     UIEffects.initSakura();
     console.log("UI Effects 模块已启动 (原版果冻时钟 + 樱花)");

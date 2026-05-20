@@ -17,7 +17,7 @@ const SearchEngine = {
 
             if (result.success) {
                 this.displayResult(result.data);
-                if (typeof Dashboard !== 'undefined') Dashboard.loadData();
+                if (typeof Dashboard !== 'undefined' && Dashboard.pieChart) Dashboard.loadData();
             } else {
                 alert("搜索失败: " + result.message);
                 if (result.require_login) {
@@ -174,7 +174,7 @@ const SearchEngine = {
                 });
 
                 if (resultArea) resultArea.scrollIntoView({ behavior: 'smooth' });
-                if (typeof Dashboard !== 'undefined') Dashboard.loadData();
+                if (typeof Dashboard !== 'undefined' && Dashboard.pieChart) Dashboard.loadData();
             } else {
                 throw new Error(result.message || "后端未返回有效答案");
             }

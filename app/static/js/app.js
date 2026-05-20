@@ -34,17 +34,18 @@ const Dashboard = {
     async loadData() {
         try {
             const res = await fetch('/api/dashboard');
+            if (!res.ok) return;  // 未登录 401 等情况，静默跳过
             const data = await res.json();
 
-            this.pieChart.hideLoading();
-            this.heatChart.hideLoading();
+            this.pieChart && this.pieChart.hideLoading();
+            this.heatChart && this.heatChart.hideLoading();
 
             this.renderPie(data.pie);
             this.renderHeatmap(data.heatmap);
         } catch (e) {
             console.error("图表加载失败:", e);
-            this.pieChart.hideLoading();
-            this.heatChart.hideLoading();
+            this.pieChart && this.pieChart.hideLoading();
+            this.heatChart && this.heatChart.hideLoading();
         }
     },
 
@@ -107,7 +108,7 @@ const Dashboard = {
 /**
  * App.js：程序主入口
  */
-document.addEventListener('turbo:load', () => {
+document.addEventListener('DOMContentLoaded', () => {
     console.log("🚀 答题助手已就绪");
 
     // 1. 初始化图表看板

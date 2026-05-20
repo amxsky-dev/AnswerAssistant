@@ -44,7 +44,7 @@ const FormulaManager = {
     initModal() {
         const el = document.getElementById('detailModal');
         if (el) {
-            // Handle SPA/Turbo navigation: only re-initialize if the DOM element changed
+            // 避免重复初始化：仅在 DOM 元素变化时重新创建实例
             if (!this.state.modal || this.state.modal._element !== el) {
                 this.state.modal = (typeof bootstrap !== 'undefined') ? (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el)) : null;
                 

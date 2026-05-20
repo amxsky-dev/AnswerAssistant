@@ -44,13 +44,18 @@ const FormulaManager = {
     initModal() {
         const el = document.getElementById('detailModal');
         if (el) {
-            this.state.modal = new bootstrap.Modal(el);
-            // Modal 完全显示后再渲染 MathJax，替代不可靠的 setTimeout
-            el.addEventListener('shown.bs.modal', () => {
-                if (window.MathJax && typeof MathJax.typesetPromise === 'function') {
-                    MathJax.typesetPromise([el]);
-                }
-            });
+            // Handle SPA/Turbo navigation: only re-initialize if the DOM element changed
+            if (!this.state.modal || this.state.modal._element !== el) {
+                this.state.modal = (typeof bootstrap !== 'undefined') ? (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el)) : null;
+                
+                // Modal 完全显示后再渲染 MathJax，替代不可靠的 setTimeout
+                // 确保只绑定一次
+                el.addEventListener('shown.bs.modal', () => {
+                    if (window.MathJax && typeof MathJax.typesetPromise === 'function') {
+                        MathJax.typesetPromise([el]);
+                    }
+                });
+            }
         }
     },
 
@@ -313,7 +318,13 @@ const FormulaManager = {
                 document.getElementById('detailConditions').innerText = f.conditions || '无特殊条件';
                 document.getElementById('detailNotes').innerText = f.derivation || f.notes || '暂无推导过程';
 
-                this.state.modal.show();
+                // 确保在显示之前 modal 已初始化并关联到最新的 DOM 节点
+                this.initModal();
+                if (this.state.modal) {
+                    this.state.modal.show();
+                } else {
+                    console.error('Modal instance not found');
+                }
 
                 // 记录当前 ID
                 this.state.currentFormulaId = id;

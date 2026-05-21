@@ -136,9 +136,21 @@ def solve_image():
     def _solve_img():
         try:
             ai_res = solve_with_vision(temp_path)
+
+            # 识别失败时不入库，直接返回错误信息给前端
+            ai_answer = ai_res.get('answer', '未识别出答案')
+            if ai_answer == '识别失败':
+                return {
+                    'success': False,
+                    'question': '[图片搜题]',
+                    'answer': ai_answer,
+                    'reason': ai_res.get('reason', '无解析'),
+                    'category': '其他',
+                    'source': '图片搜题'
+                }
+
             # 提取识别出的题目文本
             question_text = ai_res.get('question', '[图片搜题]')
-            ai_answer = ai_res.get('answer', '未识别出答案')
             ai_reason = ai_res.get('reason', '无解析')
             ai_category = ai_res.get('category', '其他')
 

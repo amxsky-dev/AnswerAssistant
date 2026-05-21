@@ -77,6 +77,18 @@ def fast_db_lookup(question_text, std_query=None):
 
 def solve_pipeline(question_text, options=None, user_id=None):
     print(f"正在处理题目: {question_text[:30]}...")
+
+    # --- 阶段零：前置防呆校验---
+    是否有效, 拦截原因 = nlp_engine.validate_input(question_text)
+    if not 是否有效:
+        print(f" [无效题目] {拦截原因}")
+        return {
+            "answer": "无法作答",
+            "reason": 拦截原因,
+            "source": "无效题目",
+            "score": 0.0
+        }
+
     # --- 第一步：标准化预处理  ---
     std_q = nlp_engine.standardize_text(question_text)
     #  阶段一：数据库极速精确匹配
@@ -129,7 +141,8 @@ def solve_pipeline(question_text, options=None, user_id=None):
                 }
         else:
             print(f"判定分不足 ({final_score:.4f} < 0.80)，放弃本地结果")
-        # --- 第三步：AI 兜底解题 ---
+
+    # --- 第三步：AI 兜底解题 ---
     print("正在调用 AI 实时解答...")
     try:
         ai_res = call_llm(question_text, options)

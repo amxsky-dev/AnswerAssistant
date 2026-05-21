@@ -7,6 +7,10 @@ const SearchEngine = {
     async processAndSolve() {
         const rawText = document.getElementById('rawText').value.trim();
         if (!rawText) return alert("请输入题目内容或上传图片");
+
+        const validationError = this.validateInput(rawText);
+        if (validationError) return alert(validationError);
+
         this.updateStatus(true, "正在智能检索中...");
         try {
             const result = await TaskPoller.submitAndPoll('/api/search', {
@@ -30,6 +34,66 @@ const SearchEngine = {
         } finally {
             this.updateStatus(false);
         }
+    },
+
+    // 前端防呆校验：即时拦截无效输入，避免无意义的网络请求
+    validateInput(text) {
+        // 1. 剥离首尾礼貌用语，提取核心文本
+        const core = text
+            .replace(/^(你好|您好|请问|请|麻烦问一下|老师好|求助)[\s，,。！!？?]*/g, '')
+            .replace(/[\s，,。！!？?]*(谢谢|谢谢你|谢谢哈|多谢|感恩|非常感谢)$/g, '')
+            .trim();
+
+        // 2. 最小有效长度：中文字符 + 英文单词 + 数字组 + 数学符号
+        const cjk = core.match(/[\u4e00-\u9fa5]/g) || [];
+        const words = core.match(/[a-zA-Z]+/g) || [];
+        const nums = core.match(/\d+/g) || [];
+        const mathSyms = core.match(/[+\*\/=><|&~^%√\\π\-]/g) || []; // 把 - 挪到最后，绝对安全
+        if (cjk.length + words.length + nums.length + mathSyms.length < 4) {
+            return "输入内容过短，无法识别为有效题目（若为公式请补充完整）";
+        }
+
+        // 2.5 内容密度检测：防止纯符号堆砌（如 a#@$%^&*()_+）
+        const contentCharCount = (core.match(/[\u4e00-\u9fa5a-zA-Z0-9]/g) || []).length;
+        const nonSpaceLen = Array.from(core.replace(/\s/g, '')).length;
+        if (nonSpaceLen > 3 && contentCharCount / nonSpaceLen < 0.2) {
+            return "输入包含大量无意义符号，请输入具体题目内容";
+        }
+
+        // 3. 乱码检测：剔除所有合法字符后，异常残留占比 > 50% 视为乱码
+        const stripped = core.replace(/[\s\u4e00-\u9fa5a-zA-Z0-9，。？！、；：""''（）【】《》…—.?!,;:()\[\]+\*\/=><|&~^%√\\π\-]/g, '');
+        const coreLength = Array.from(core).length;
+        const strippedLength = Array.from(stripped).length;
+
+        if (coreLength > 0 && strippedLength / coreLength > 0.5) {
+            return "输入包含大量异常字符，无法解析";
+        }
+
+        // 4. 连续辅音堆叠检测（无意义英文乱码）
+        const longWords = core.toLowerCase().match(/[a-z]{6,}/g) || [];
+        for (const w of longWords) {
+            const vowels = [...w].filter(c => 'aeiouy'.includes(c)).length;
+            if (vowels / w.length < 0.15) return "输入包含无意义乱码内容";
+        }
+
+        // 5. 闲聊关键词拦截（含数字或运算符时跳过，保护数学题）
+        if (!/\d+/.test(core) && !/[+\*\/=><\-]/.test(core)) {
+            const lower = core.toLowerCase();
+            const blacklist = [
+                '你是谁', '你叫什么', '你好', '在吗', '你是机器人', '你是ai',
+                '今天天气', '天气怎样', '吃什么', '外卖', '好吃的', '推荐餐厅',
+                '几点了', '现在时间', '讲个笑话', '唱首歌', '聊聊天',
+                '无聊', '陪我', '谢谢', '再见', '拜拜', '晚安', '早安',
+                '帮我写作业', '代写', '枪手',
+            ];
+            if (lower.length < 25) {
+                for (const kw of blacklist) {
+                    if (lower.includes(kw)) return "输入内容与学科无关哦，请输入一道具体的题目~";
+                }
+            }
+        }
+
+        return null;
     },
 
     // 2. 渲染搜索结果

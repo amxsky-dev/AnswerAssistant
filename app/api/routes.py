@@ -533,7 +533,7 @@ def search_formulas():
     if not query_text:
         return jsonify({"success": False, "message": "查询内容为空"})
         
-    results = nlp_engine.search_formulas(query_text, category=category, grade=grade, top_k=5, threshold=0.5)
+    results = nlp_engine.search_formulas(query_text, category=category, grade=grade, top_k=3, threshold=0.5)
     
     if not results:
         return jsonify({"success": True, "data": [], "message": "无匹配公式"})

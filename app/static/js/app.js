@@ -6,6 +6,9 @@ const Dashboard = {
     heatChart: null,
 
     init() {
+        // 安全拦截：如果当前页面没有完整图表 DOM，或者 echarts 库未加载，则安全退出
+        if (typeof echarts === 'undefined') return;
+
         const pieDom = document.getElementById('pieChart');
         const heatDom = document.getElementById('heatmapChart');
         if (!pieDom || !heatDom) return;
@@ -135,17 +138,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. 复制功能逻辑
     window.copyAnswer = function() {
-        const ans = document.getElementById('targetAnswer').innerText;
+        const el = document.getElementById('targetAnswer');
+        if (!el) return;
+        const ans = el.innerText;
         if (!ans) return;
-        navigator.clipboard.writeText(ans).then(() => {
+
+        const updateTip = () => {
             const tip = document.getElementById('copyTip');
-            if(tip){
+            if (tip) {
                 tip.innerText = "已复制!";
                 setTimeout(() => tip.innerText = "复制", 2000);
             }
-        }).catch(err => {
-            console.error("复制失败:", err);
-            alert("复制失败，请手动选择复制");
-        });
+        };
+
+        // 现代安全上下文 HTTPS/Localhost Clipboard API 优先
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(ans).then(updateTip).catch(err => {
+                console.error("Clipboard API 复制失败，降级处理:", err);
+                fallbackCopy(ans);
+            });
+        } else {
+            // 非安全上下文 (如局域网 HTTP ip 访问) 优雅降级，防止 TypeError 崩溃
+            fallbackCopy(ans);
+        }
+
+        function fallbackCopy(text) {
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textarea);
+                if (successful) {
+                    updateTip();
+                } else {
+                    throw new Error("execCommand copy returned false");
+                }
+            } catch (e) {
+                console.error("降级复制失败:", e);
+                alert("复制失败，请手动选择复制");
+            }
+        }
     };
 });

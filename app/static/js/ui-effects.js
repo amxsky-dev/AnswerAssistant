@@ -11,7 +11,7 @@ const UIEffects = {
         const minEl = document.getElementById('minute');
         const secEl = document.getElementById('second');
 
-        if (!hourEl) return;
+        if (!hourEl || !minEl || !secEl) return;
 
         let lastH = '', lastM = '', lastS = '';
 
@@ -46,6 +46,7 @@ const UIEffects = {
         if (this._sakuraInterval) clearInterval(this._sakuraInterval);
         const container = document.getElementById('sakura-container');
         if (!container) return;
+        container.innerHTML = '';
 
         const createSakura = (isInitial = false, parent = container) => {
             const sakura = document.createElement('div');

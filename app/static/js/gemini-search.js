@@ -27,10 +27,17 @@ const GeminiSearch = {
         const input = document.getElementById(this.config.inputId);
         const aiBtn = document.getElementById(this.config.aiToggleId);
         
-        // 回车搜索
+        // 键盘回车与实时清空搜索
         if (input) {
             input.addEventListener('keypress', (e) => {
                 if (e.key === 'Enter') {
+                    this.doSearch();
+                }
+            });
+
+            // 监听输入，当用户清空输入框时，立即自动重新加载全部公式/数据
+            input.addEventListener('input', () => {
+                if (input.value.trim() === '') {
                     this.doSearch();
                 }
             });
@@ -49,7 +56,7 @@ const GeminiSearch = {
         const input = document.getElementById(this.config.inputId);
         const query = input ? input.value.trim() : '';
         
-        if (query && typeof this.config.onSearch === 'function') {
+        if (typeof this.config.onSearch === 'function') {
             this.config.onSearch(query, this.isAIMode);
         }
     },

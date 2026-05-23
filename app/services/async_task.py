@@ -79,7 +79,13 @@ class TaskManager:
             finally:
                 self._semaphore.release()
 
-        self._pool.submit(_worker)
+        try:
+            self._pool.submit(_worker)
+        except Exception:
+            self._semaphore.release()
+            with self._lock:
+                self._tasks.pop(task_id, None)
+            raise
         return task_id
 
     def get_status(self, task_id, owner=None):

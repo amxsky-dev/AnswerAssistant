@@ -1,0 +1,1846 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交互式化学实验模拟 | 初高中化学学习平台</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- GSAP 动画库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0c2461',
+                        secondary: '#1e3799',
+                        accent: '#4361ee',
+                        success: '#2A9D8F',
+                        warning: '#FF9F1C',
+                        danger: '#E63946',
+                        experiment: '#4ECDC4',
+                        reaction: '#FF9F1C'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'bubble': 'bubble 2s ease-in-out infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'pulse-warning': 'pulse-warning 1s ease-in-out infinite',
+                        'pulse-error': 'pulse-error 0.5s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        bubble: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-15px)' },
+                        },
+                        'pulse-warning': {
+                            '0%, 100%': { boxShadow: '0 0 0 0 rgba(255, 69, 0, 0.7)' },
+                            '50%': { boxShadow: '0 0 0 10px rgba(255, 69, 0, 0)' },
+                        },
+                        'pulse-error': {
+                            '0%, 100%': { boxShadow: '0 0 0 0 rgba(255, 0, 0, 0.7)' },
+                            '50%': { boxShadow: '0 0 0 10px rgba(255, 0, 0, 0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .glass {
+                background: rgba(255, 255, 255, 0.1);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            }
+            .element-card {
+                transition: all 0.3s ease;
+                position: relative;
+            }
+            .element-card:hover {
+                transform: translateY(-5px) scale(1.05);
+                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            }
+            .instrument-card {
+                transition: all 0.3s ease;
+            }
+            .instrument-card:hover {
+                transform: translateY(-5px) scale(1.05);
+                box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            }
+            .liquid {
+                transition: all 1s ease;
+            }
+            .bubble {
+                position: absolute;
+                background: rgba(255, 255, 255, 0.7);
+                border-radius: 50%;
+                animation: rise 3s linear infinite;
+            }
+            @keyframes rise {
+                0% {
+                    transform: translateY(0) scale(1);
+                    opacity: 0.7;
+                }
+                100% {
+                    transform: translateY(-100px) scale(0);
+                    opacity: 0;
+                }
+            }
+            .flame {
+                position: absolute;
+                background: linear-gradient(to top, #ff9500, #ff5e00, #ff0000);
+                border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+                animation: flicker 0.5s linear infinite alternate;
+            }
+            @keyframes flicker {
+                0% {
+                    transform: scale(1, 1);
+                }
+                100% {
+                    transform: scale(1.1, 1.3);
+                }
+            }
+            .precipitate {
+                position: absolute;
+                background: white;
+                border-radius: 50%;
+                animation: fall 4s linear infinite;
+            }
+            @keyframes fall {
+                0% {
+                    transform: translateY(-20px) scale(0);
+                    opacity: 0;
+                }
+                20% {
+                    transform: translateY(0) scale(1);
+                    opacity: 1;
+                }
+                100% {
+                    transform: translateY(80px) scale(1);
+                    opacity: 1;
+                }
+            }
+            .glow {
+                box-shadow: 0 0 15px 5px rgba(78, 205, 196, 0.7);
+            }
+            .highlight {
+                box-shadow: 0 0 10px 2px rgba(255, 159, 28, 0.7);
+            }
+            .element-selected {
+                transform: scale(1.1);
+                box-shadow: 0 0 15px 5px rgba(67, 97, 238, 0.7);
+            }
+            .instrument-selected {
+                transform: scale(1.1);
+                box-shadow: 0 0 15px 5px rgba(67, 97, 238, 0.7);
+            }
+            
+            /* 元素类型标签样式 */
+            .element-type-tag {
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                font-size: 8px;
+                padding: 1px 4px;
+                border-radius: 3px;
+            }
+            
+            /* Tooltip 样式 */
+            .tooltip {
+                position: relative;
+                display: inline-block;
+            }
+            
+            .tooltip .tooltip-text {
+                visibility: hidden;
+                width: 150px;
+                background-color: rgba(0, 0, 0, 0.8);
+                color: #fff;
+                text-align: center;
+                border-radius: 6px;
+                padding: 8px;
+                position: absolute;
+                z-index: 1;
+                bottom: 125%;
+                left: 50%;
+                transform: translateX(-50%);
+                opacity: 0;
+                transition: opacity 0.3s;
+                font-size: 12px;
+                line-height: 1.4;
+            }
+            
+            .tooltip:hover .tooltip-text {
+                visibility: visible;
+                opacity: 1;
+            }
+            
+            /* 元素分类容器 */
+            .element-category {
+                margin-bottom: 1rem;
+            }
+            
+            .element-category-title {
+                font-size: 0.875rem;
+                font-weight: 600;
+                margin-bottom: 0.5rem;
+                padding: 0.25rem 0.5rem;
+                border-radius: 4px;
+            }
+            
+            .element-category-metals {
+                background-color: rgba(255, 193, 7, 0.2);
+                color: #FFC107;
+            }
+            
+            .element-category-nonmetals {
+                background-color: rgba(76, 175, 80, 0.2);
+                color: #4CAF50;
+            }
+            
+            .element-category-gases {
+                background-color: rgba(33, 150, 243, 0.2);
+                color: #2196F3;
+            }
+            
+            .element-category-liquids {
+                background-color: rgba(0, 188, 212, 0.2);
+                color: #00BCD4;
+            }
+            
+            /* 元素面板样式 */
+            .element-panel {
+                width: 280px;
+                height: calc(100vh - 120px);
+                padding: 16px;
+                background: #1A1A2E;
+                border-left: 1px solid #4E4E6D;
+                overflow-y: auto;
+            }
+            
+            /* 元素按钮布局：网格排版，避免重叠 */
+            .element-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+            }
+            
+            /* 元素按钮样式 */
+            .element-btn {
+                width: 70px;
+                height: 70px;
+                border-radius: 8px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                color: #fff;
+                border: 2px solid transparent;
+                transition: all 0.2s;
+            }
+            
+            /* 选中状态 */
+            .element-btn.active {
+                border-color: #00BFFF;
+                background: rgba(0, 191, 255, 0.2);
+            }
+            
+            /* 悬浮提示 */
+            .element-btn:hover {
+                transform: scale(1.05);
+                box-shadow: 0 0 8px rgba(255,255,255,0.3);
+            }
+            
+            /* 仪器面板样式 */
+            .instrument-panel {
+                width: 220px;
+                height: calc(100vh - 120px);
+                padding: 16px;
+                background: #1A1A2E;
+                border-right: 1px solid #4E4E6D;
+                overflow-y: auto;
+            }
+            
+            /* 仪器按钮：单列垂直布局，避免重叠 */
+            .instrument-btn {
+                width: 100%;
+                height: 60px;
+                margin-bottom: 8px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 0 12px;
+                border-radius: 6px;
+                color: #fff;
+                border: 2px solid transparent;
+            }
+            
+            .instrument-btn.active {
+                border-color: #FFD700;
+                background: rgba(255, 215, 0, 0.2);
+            }
+            
+            /* 响应式适配 */
+            @media (max-width: 1199px) {
+                .element-panel { width: 240px; }
+                .instrument-panel { width: 200px; }
+                .element-grid { grid-template-columns: repeat(2, 1fr); }
+                .element-btn { width: 90px; height: 90px; }
+            }
+            
+            /* 平板端优化 */
+            @media (min-width: 768px) and (max-width: 1023px) {
+                .element-panel, .instrument-panel {
+                    width: 260px;
+                }
+                .element-btn {
+                    width: 75px;
+                    height: 75px;
+                    font-size: 0.875rem;
+                }
+                .element-btn span:first-child {
+                    font-size: 1.25rem;
+                }
+                .instrument-btn {
+                    height: 48px;
+                    font-size: 0.875rem;
+                }
+                .element-category-title {
+                    font-size: 0.8125rem;
+                }
+                
+                /* 平板端实验台优化 */
+                #container {
+                    width: 60px;
+                    height: 75px;
+                }
+                
+                #beaker {
+                    width: 44px;
+                    height: 60px;
+                }
+                
+                #testTube {
+                    width: 15px;
+                    height: 60px;
+                }
+                
+                #alcoholLamp {
+                    width: 19px;
+                    height: 30px;
+                }
+            }
+            
+            /* 平板端（768px-1023px） */
+            @media (min-width: 768px) and (max-width: 1023px) {
+                /* 面板固定显示 */
+                .element-panel, .instrument-panel {
+                    position: static;
+                    width: 200px;
+                    height: auto;
+                    transform: none;
+                    z-index: auto;
+                }
+            }
+            
+            /* 移动端（<768px） */
+            @media (max-width: 767px) {
+                /* 主内容区使用单列布局 */
+                main {
+                    flex-direction: column;
+                }
+                
+                /* 实验台区域高度调整 */
+                .flex-1.p-6.relative {
+                    height: 40vh;
+                }
+                /* 面板固定显示，使用单列布局 */
+                .element-panel, .instrument-panel {
+                    position: static;
+                    width: 100%;
+                    height: auto;
+                    max-height: 30vh;
+                    transform: none;
+                    z-index: auto;
+                    border: none;
+                }
+                
+                .instrument-panel {
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                }
+                
+                .element-panel {
+                    border-top: 1px solid rgba(255, 255, 255, 0.1);
+                }
+                
+                /* 移动端元素按钮优化 */
+                .element-btn {
+                    width: 65px;
+                    height: 65px;
+                    font-size: 0.75rem;
+                }
+                
+                .element-btn span:first-child {
+                    font-size: 1.125rem;
+                }
+                
+                .instrument-btn {
+                    height: 44px;
+                    font-size: 0.8125rem;
+                }
+                
+                .element-category-title {
+                    font-size: 0.75rem;
+                }
+                
+                /* 移动端实验台优化 */
+                #container {
+                    width: 56px;
+                    height: 70px;
+                }
+                
+                #beaker {
+                    width: 40px;
+                    height: 56px;
+                }
+                
+                #testTube {
+                    width: 14px;
+                    height: 56px;
+                }
+                
+                #alcoholLamp {
+                    width: 18px;
+                    height: 28px;
+                }
+                
+                /* 显示折叠按钮 */
+                .panel-toggle {
+                    position: fixed;
+                    top: 16px;
+                    width: 52px;
+                    height: 52px;
+                    border-radius: 50%;
+                    background: #1A1A2E;
+                    border: 1px solid #4E4E6D;
+                    z-index: 1000;
+                }
+                
+                .element-toggle { right: 16px; }
+                .instrument-toggle { left: 16px; }
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-primary to-secondary min-h-screen text-white overflow-x-hidden flex flex-col">
+    <!-- 页面标题 -->
+    <header class="py-3 px-4 md:px-6 lg:px-10 bg-primary/80 backdrop-blur-md border-b border-white/10">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center mb-3 md:mb-0">
+                <i class="fa fa-flask text-experiment text-2xl sm:text-3xl mr-2 sm:mr-3"></i>
+                <div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-shadow">交互式化学实验室</h1>
+                    <p class="text-xs sm:text-sm md:text-base text-gray-300">探索元素的奥秘，体验化学反应的魅力</p>
+                </div>
+            </div>
+            <div class="flex space-x-4">
+                <button id="helpBtn" class="px-4 py-2 rounded-full bg-accent/20 hover:bg-accent/40 transition-all flex items-center">
+                    <i class="fa fa-question-circle mr-2"></i> 帮助
+                </button>
+                <button id="resetAllBtn" class="px-4 py-2 rounded-full bg-danger/20 hover:bg-danger/40 transition-all flex items-center">
+                    <i class="fa fa-refresh mr-2"></i> 重置
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="flex-1 flex flex-col md:flex-row h-[calc(100vh-96px)]">
+        <!-- 左侧仪器选择面板 -->
+        <div class="instrument-panel bg-black/30 border-r border-white/10 overflow-y-auto">
+            <div class="p-4">
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fa fa-flask text-experiment mr-2"></i> 仪器选择
+                </h2>
+                
+                <div id="instrumentsContainer" class="space-y-2">
+                    <!-- 仪器卡片将通过JS动态生成 -->
+                </div>
+                
+                <!-- 当前选择的仪器显示 -->
+                <div class="mt-6">
+                    <h3 class="text-sm font-semibold text-gray-300 mb-2">当前使用仪器:</h3>
+                    <div id="selectedInstrument" class="flex items-center min-h-[40px]">
+                        <p class="text-gray-400 italic text-sm">未选择仪器</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 中间核心实验区 -->
+        <div class="flex-1 flex flex-col bg-black/30 overflow-hidden">
+            <!-- 实验台区域 -->
+            <div class="flex-1 p-6 relative">
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fa fa-table text-experiment mr-2"></i> 实验台
+                </h2>
+                
+                <!-- 实验台背景 -->
+                <div class="absolute inset-0 z-0 opacity-20">
+                    <img src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/e9c81f8a1ce146bdbf8afc266b24356e~tplv-a9rns2rl98-image.image?rcl=20251204053341AEFA27175C40CFBDE551&amp;rk3s=8e244e95&amp;rrcfp=f06b921b&amp;x-expires=1767389650&amp;x-signature=mUfVsuzT6qSXC7ki3lC8UQ0RGLw%3D" alt="实验室背景" class="w-full h-full object-cover">
+                </div>
+                
+                <!-- 实验容器区域 -->
+                <div class="relative z-10 flex justify-center items-center h-[calc(100%-60px)]">
+                    <!-- 实验容器 -->
+                    <div id="container" class="relative w-64 h-80 flex justify-center items-center">
+                        <!-- 烧杯 -->
+                        <div id="beaker" class="absolute w-48 h-64 bg-transparent border-4 border-white/30 rounded-b-lg rounded-t-sm 
+                                                flex justify-center items-end overflow-hidden transition-all duration-500">
+                            <!-- 液体 -->
+                            <div id="liquid" class="w-full h-0 bg-blue-500/70 transition-all duration-1000 ease-out"></div>
+                            
+                            <!-- 粒子效果容器 -->
+                            <div id="particles" class="absolute inset-0 pointer-events-none"></div>
+                        </div>
+                        
+                        <!-- 试管 (初始隐藏) -->
+                        <div id="testTube" class="absolute w-16 h-64 bg-transparent border-4 border-white/30 rounded-b-full rounded-t-full 
+                                                flex justify-center items-end overflow-hidden transition-all duration-500 hidden">
+                            <!-- 液体 -->
+                            <div id="liquidTestTube" class="w-full h-0 bg-blue-500/70 transition-all duration-1000 ease-out"></div>
+                            
+                            <!-- 粒子效果容器 -->
+                            <div id="particlesTestTube" class="absolute inset-0 pointer-events-none"></div>
+                        </div>
+                        
+                        <!-- 酒精灯 (初始隐藏) -->
+                        <div id="alcoholLamp" class="absolute bottom-[-20px] w-20 h-32 hidden">
+                            <div class="w-full h-20 bg-gray-700 rounded-b-lg rounded-t-sm border-2 border-gray-600 relative">
+                                <div class="absolute top-2 left-1/2 transform -translate-x-1/2 w-12 h-12 bg-yellow-800 rounded-t-sm"></div>
+                                <div id="wick" class="absolute top-[-10px] left-1/2 transform -translate-x-1/2 w-2 h-10 bg-yellow-700"></div>
+                                <div id="flame" class="absolute top-[-30px] left-1/2 transform -translate-x-1/2 w-8 h-16 hidden"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 底部信息/操作区 -->
+            <div class="bg-black/40 border-t border-white/10 p-4">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <!-- 左侧实验信息 -->
+                    <div class="flex-1">
+                        <h3 class="text-lg font-semibold mb-2 flex items-center">
+                            <i class="fa fa-info-circle text-experiment mr-2"></i> 实验信息
+                        </h3>
+                        <div id="experimentInfo" class="text-sm text-gray-300">
+                            <p>请选择元素和仪器开始实验</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧操作按钮 -->
+                    <div class="flex gap-3">
+                        <button id="startExperimentBtn" class="px-4 py-2 bg-experiment/30 hover:bg-experiment/50 rounded-lg transition-all flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed" disabled="">
+                            <i class="fa fa-play-circle mr-2"></i> 开始实验
+                        </button>
+                        <button id="stopExperimentBtn" class="px-4 py-2 bg-danger/30 hover:bg-danger/50 rounded-lg transition-all flex items-center justify-center hidden">
+                            <i class="fa fa-stop-circle mr-2"></i> 停止实验
+                        </button>
+                        <button id="resetExperimentBtn" class="px-4 py-2 bg-warning/30 hover:bg-warning/50 rounded-lg transition-all flex items-center justify-center">
+                            <i class="fa fa-refresh mr-2"></i> 重置实验
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 反应方程式显示 -->
+                <div id="reactionEquation" class="mt-4 bg-black/40 rounded-lg p-3 text-center min-h-[60px] flex items-center justify-center">
+                    <p class="text-gray-400 italic">选择元素后将显示可能的反应方程式</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧元素选择面板 -->
+        <div class="element-panel bg-black/30 border-l border-white/10 overflow-y-auto">
+            <div class="p-4">
+                <h2 class="text-xl font-bold mb-4 flex items-center">
+                    <i class="fa fa-atom text-experiment mr-2"></i> 元素选择
+                    <span class="ml-2 text-xs bg-accent/30 px-2 py-1 rounded-full">最多选择4种</span>
+                </h2>
+                
+                <div id="elementsContainer">
+                    <!-- 元素卡片将通过JS动态生成 -->
+                </div>
+                
+                <!-- 当前选择的元素显示 -->
+                <div class="mt-6">
+                    <h3 class="text-sm font-semibold text-gray-300 mb-2">已选择的元素:</h3>
+                    <div id="selectedElements" class="flex flex-wrap gap-2 min-h-[40px]">
+                        <p class="text-gray-400 italic text-sm">暂无选择</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 移动端面板切换按钮（仅在小屏幕上显示） -->
+    <div class="hidden fixed top-20 left-4 z-50">
+        <button id="instrumentToggle" class="panel-toggle w-14 h-14 rounded-full bg-primary/80 border border-white/20 flex items-center justify-center text-white text-xl">
+            <i class="fa fa-flask"></i>
+        </button>
+    </div>
+    
+    <!-- 预设实验按钮 -->
+    <div class="fixed bottom-4 left-4 z-50">
+        <button id="presetExperimentsBtn" class="px-4 py-3 bg-accent/80 hover:bg-accent rounded-lg transition-all flex items-center shadow-lg text-base md:text-sm">
+            <i class="fa fa-book mr-2"></i> 
+            <span class="hidden sm:inline">预设实验</span>
+        </button>
+    </div>
+    
+    <div class="hidden fixed top-20 right-4 z-50">
+        <button id="elementToggle" class="panel-toggle w-14 h-14 rounded-full bg-primary/80 border border-white/20 flex items-center justify-center text-white text-xl">
+            <i class="fa fa-atom"></i>
+        </button>
+    </div>
+    
+
+    
+    <!-- 底部安全提示 -->
+    <footer class="mt-8 py-4 px-6 bg-black/40 border-t border-white/10">
+        <div class="container mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <h3 class="text-lg font-semibold flex items-center">
+                        <i class="fa fa-shield text-warning mr-2"></i> 安全提示
+                    </h3>
+                    <p class="text-sm text-gray-300">虚拟实验仅供学习参考，实际实验请严格遵守实验室安全规则</p>
+                </div>
+                <div class="text-sm text-gray-400">
+                    © 2025 交互式化学实验室 | 为初高中学生设计
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- 预设实验面板 -->
+    <div id="presetExperimentsModal" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center hidden">
+        <div class="bg-secondary/90 rounded-2xl p-6 max-w-3xl w-full max-h-[80vh] overflow-y-auto glass">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold">预设实验库</h2>
+                <button id="closePresetExperimentsBtn" class="text-2xl hover:text-experiment transition-colors">×</button>
+            </div>
+            
+            <div class="mb-4">
+                <h3 class="text-xl font-semibold text-experiment mb-2">初中实验</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="acid-base-1">
+                        <div class="font-semibold">酸碱中和反应</div>
+                        <div class="text-sm text-gray-300">HCl + NaOH → NaCl + H₂O</div>
+                    </button>
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="combustion-sodium">
+                        <div class="font-semibold">钠的燃烧</div>
+                        <div class="text-sm text-gray-300">2Na + O₂ → Na₂O₂</div>
+                    </button>
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="displacement-iron">
+                        <div class="font-semibold">铁铜置换反应</div>
+                        <div class="text-sm text-gray-300">Fe + CuSO₄ → FeSO₄ + Cu</div>
+                    </button>
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="precipitation-silver">
+                        <div class="font-semibold">银盐沉淀反应</div>
+                        <div class="text-sm text-gray-300">NaCl + AgNO₃ → AgCl↓ + NaNO₃</div>
+                    </button>
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="gas-generation-carbonate">
+                        <div class="font-semibold">碳酸盐气体生成</div>
+                        <div class="text-sm text-gray-300">CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑</div>
+                    </button>
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="combustion-iron">
+                        <div class="font-semibold">铁的燃烧</div>
+                        <div class="text-sm text-gray-300">3Fe + 2O₂ → Fe₃O₄</div>
+                    </button>
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="precipitation-copper">
+                        <div class="font-semibold">铜盐沉淀反应</div>
+                        <div class="text-sm text-gray-300">2NaOH + CuSO₄ → Cu(OH)₂↓ + Na₂SO₄</div>
+                    </button>
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="displacement-zinc">
+                        <div class="font-semibold">锌氢置换反应</div>
+                        <div class="text-sm text-gray-300">Zn + 2HCl → ZnCl₂ + H₂↑</div>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="border-t border-dashed border-white/20 pt-4">
+                <h3 class="text-xl font-semibold text-experiment mb-2">高中实验</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="redox-copper">
+                        <div class="font-semibold">铜的氧化</div>
+                        <div class="text-sm text-gray-300">2Cu + O₂ → 2CuO</div>
+                    </button>
+                    <button class="preset-btn px-4 py-3 bg-black/30 hover:bg-accent/30 rounded-lg text-left transition-all" data-preset="acid-base-2">
+                        <div class="font-semibold">硫酸与氢氧化铜中和</div>
+                        <div class="text-sm text-gray-300">H₂SO₄ + Cu(OH)₂ → CuSO₄ + 2H₂O</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 帮助模态框 -->
+    <div id="helpModal" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center hidden">
+        <div class="bg-secondary/90 rounded-2xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto glass">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold">使用帮助</h2>
+                <button id="closeHelpBtn" class="text-2xl hover:text-experiment transition-colors">×</button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <h3 class="text-xl font-semibold text-experiment mb-2">基本操作</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>从右侧面板选择1-4种化学元素</li>
+                        <li>选择一种实验仪器（烧杯、试管等）</li>
+                        <li>系统会自动检测可能的化学反应</li>
+                        <li>点击"开始实验"按钮观察反应现象</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-xl font-semibold text-experiment mb-2">预设实验</h3>
+                    <p>点击预设实验按钮可以快速加载特定的实验组合：</p>
+                    <ul class="list-disc pl-5 space-y-1 mt-2">
+                        <li><strong>酸碱中和反应</strong>：观察酸与碱反应生成盐和水的过程</li>
+                        <li><strong>金属燃烧反应</strong>：观察金属在氧气中燃烧的现象</li>
+                        <li><strong>沉淀反应</strong>：观察两种溶液混合产生沉淀的过程</li>
+                        <li><strong>置换反应</strong>：观察活泼金属置换出化合物中金属离子的过程</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-xl font-semibold text-experiment mb-2">学习提示</h3>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>注意观察反应过程中的颜色变化、气泡产生等现象</li>
+                        <li>理解化学反应方程式的含义</li>
+                        <li>思考不同反应类型的特点和规律</li>
+                        <li>尝试不同的元素组合，探索更多可能的反应</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 元素数据
+        const elements = [
+            { id: "H", name: "氢", symbol: "H", type: "gas", color: "#FFFFFF", textColor: "#000000", description: "最轻的元素，无色无味气体", valences: ["+1", "-1"] },
+            { id: "O", name: "氧", symbol: "O", type: "gas", color: "#87CEEB", textColor: "#000000", description: "支持燃烧的气体，无色无味", valences: ["-2"] },
+            { id: "Na", name: "钠", symbol: "Na", type: "metal", color: "#DCDCDC", textColor: "#000000", description: "活泼金属，银白色，质软", valences: ["+1"] },
+            { id: "Cl", name: "氯", symbol: "Cl", type: "gas", color: "#9ACD32", textColor: "#000000", description: "黄绿色有刺激性气味的气体", valences: ["-1"] },
+            { id: "Ca", name: "钙", symbol: "Ca", type: "metal", color: "#DCDCDC", textColor: "#000000", description: "银白色金属，在自然界中多以化合物形式存在", valences: ["+2"] },
+            { id: "C", name: "碳", symbol: "C", type: "nonmetal", color: "#222222", textColor: "#FFFFFF", description: "黑色固体，可形成多种同素异形体", valences: ["+2", "+4", "-4"] },
+            { id: "Fe", name: "铁", symbol: "Fe", type: "metal", color: "#808080", textColor: "#FFFFFF", description: "银白色金属，在潮湿空气中易生锈", valences: ["+2", "+3"] },
+            { id: "Cu", name: "铜", symbol: "Cu", type: "metal", color: "#CD5C5C", textColor: "#FFFFFF", description: "紫红色金属，导电性良好", valences: ["+1", "+2"] },
+            { id: "Zn", name: "锌", symbol: "Zn", type: "metal", color: "#B0C4DE", textColor: "#000000", description: "蓝白色金属，常用来镀锌防锈", valences: ["+2"] },
+            { id: "Ag", name: "银", symbol: "Ag", type: "metal", color: "#E0E0E0", textColor: "#000000", description: "银白色贵金属，导电性最佳", valences: ["+1"] },
+            { id: "N", name: "氮", symbol: "N", type: "gas", color: "#FFFFFF", textColor: "#000000", description: "无色无味气体，空气中含量最多", valences: ["-3", "+1", "+2", "+3", "+4", "+5"] },
+            { id: "S", name: "硫", symbol: "S", type: "nonmetal", color: "#FFFACD", textColor: "#000000", description: "黄色固体，有特殊气味", valences: ["-2", "+4", "+6"] },
+            { id: "Mg", name: "镁", symbol: "Mg", type: "metal", color: "#DCDCDC", textColor: "#000000", description: "银白色轻金属，燃烧时产生耀眼白光", valences: ["+2"] },
+            { id: "P", name: "磷", symbol: "P", type: "nonmetal", color: "#FF5722", textColor: "#FFFFFF", description: "白色或红色固体，易燃", valences: ["-3", "+3", "+5"] },
+            { id: "K", name: "钾", symbol: "K", type: "metal", color: "#DCDCDC", textColor: "#000000", description: "活泼金属，银白色，质软", valences: ["+1"] },
+            { id: "Ba", name: "钡", symbol: "Ba", type: "metal", color: "#DCDCDC", textColor: "#000000", description: "银白色金属，有毒", valences: ["+2"] },
+            { id: "Al", name: "铝", symbol: "Al", type: "metal", color: "#DCDCDC", textColor: "#000000", description: "银白色轻金属，耐腐蚀", valences: ["+3"] },
+            { id: "Si", name: "硅", symbol: "Si", type: "nonmetal", color: "#78909C", textColor: "#FFFFFF", description: "灰黑色固体，半导体材料", valences: ["+4", "-4"] }
+        ];
+
+        // 仪器数据
+        const instruments = [
+            { id: "beaker", name: "烧杯", icon: "fa-flask", description: "用于混合和加热液体" },
+            { id: "testTube", name: "试管", icon: "fa-thermometer", description: "用于小规模反应和加热" },
+            { id: "alcoholLamp", name: "酒精灯", icon: "fa-fire", description: "用于加热实验材料" },
+            { id: "dropper", name: "滴管", icon: "fa-tint", description: "用于精确滴加液体" },
+            { id: "measuringCylinder", name: "量筒", icon: "fa-ruler", description: "用于测量液体体积" },
+            { id: "balance", name: "天平", icon: "fa-balance-scale", description: "用于称量物质质量" },
+            { id: "funnel", name: "漏斗", icon: "fa-filter", description: "用于过滤和转移液体" },
+            { id: "glassRod", name: "玻璃棒", icon: "fa-magic", description: "用于搅拌和引流" }
+        ];
+
+        // 反应数据
+        const reactions = [
+            // 1. 酸碱中和反应
+            {
+                id: "acid-base-1",
+                name: "酸碱中和反应",
+                requiredElements: ["H", "Cl", "Na", "O"],
+                equation: "HCl + NaOH → NaCl + H₂O",
+                description: "盐酸与氢氧化钠发生中和反应，生成氯化钠和水",
+                effect: "bubbles",
+                colorChange: "#F8F8FF", // 反应后无色
+                reactantColors: ["#FFF3E0", "#E6E6FA"], // HCl(浅黄) + NaOH(浅紫)
+                instrument: "beaker",
+                condition: "常温即可反应",
+                isCombustible: false,
+                bubbleSpeed: 0.5,
+                reactionType: "acid-base"
+            },
+            {
+                id: "acid-base-2",
+                name: "酸碱中和反应",
+                requiredElements: ["H", "S", "O", "Cu"],
+                equation: "H₂SO₄ + Cu(OH)₂ → CuSO₄ + 2H₂O",
+                description: "硫酸与氢氧化铜反应，生成硫酸铜和水",
+                effect: "colorChange",
+                colorChange: "#1E90FF", // 反应后硫酸铜蓝
+                reactantColors: ["#F5F5F5", "#00BFFF"], // H₂SO₄(微白) + Cu(OH)₂(蓝絮)
+                instrument: "beaker",
+                condition: "常温即可反应",
+                isCombustible: false,
+                reactionType: "acid-base"
+            },
+            
+            // 2. 金属燃烧反应
+            {
+                id: "combustion-sodium",
+                name: "钠的燃烧",
+                requiredElements: ["Na", "O"],
+                equation: "2Na + O₂ → Na₂O₂",
+                description: "钠在氧气中剧烈燃烧，发出金黄色火焰，生成淡黄色的过氧化钠",
+                effect: "flame",
+                colorChange: "#FFFACD", // 反应后淡黄色
+                reactantColors: ["#DCDCDC", "#FFD700"], // Na(银白) + 火焰(金黄)
+                instrument: "alcoholLamp",
+                condition: "需要点燃",
+                isCombustible: true,
+                flameColors: ["#FFD700", "#FFA500"], // 核心金黄→外层橙黄
+                reactionType: "combustion"
+            },
+            {
+                id: "combustion-iron",
+                name: "铁的燃烧",
+                requiredElements: ["Fe", "O"],
+                equation: "3Fe + 2O₂ → Fe₃O₄",
+                description: "铁在氧气中燃烧，火星四射，生成黑色的四氧化三铁",
+                effect: "flame",
+                colorChange: "#222222", // 反应后黑色
+                reactantColors: ["#808080", "#FF4500"], // Fe(银灰) + 火焰(橙红)
+                instrument: "alcoholLamp",
+                condition: "需要高温",
+                isCombustible: true,
+                flameColors: ["#FF4500", "#8B0000"], // 核心橙红→外层暗红
+                reactionType: "combustion"
+            },
+            
+            // 3. 置换反应
+            {
+                id: "displacement-iron",
+                name: "铁铜置换反应",
+                requiredElements: ["Fe", "Cu", "S", "O"],
+                equation: "Fe + CuSO₄ → FeSO₄ + Cu",
+                description: "铁钉与硫酸铜溶液反应，铁置换出铜，溶液颜色由蓝色变为浅绿色",
+                effect: "colorChange",
+                colorChange: "#98FB98", // 反应后浅绿
+                reactantColors: ["#808080", "#1E90FF"], // Fe(银灰) + CuSO₄(蓝)
+                instrument: "beaker",
+                condition: "常温即可反应",
+                isCombustible: false,
+                reactionType: "displacement"
+            },
+            {
+                id: "displacement-zinc",
+                name: "锌氢置换反应",
+                requiredElements: ["Zn", "H", "Cl"],
+                equation: "Zn + 2HCl → ZnCl₂ + H₂↑",
+                description: "锌粒与盐酸反应，生成氯化锌和氢气，锌粒表面产生大量气泡",
+                effect: "bubbles",
+                colorChange: "#F8F8FF", // 反应后无色
+                reactantColors: ["#9C27B0", "#FFF3E0"], // Zn(蓝白) + HCl(浅黄)
+                instrument: "testTube",
+                condition: "常温即可反应",
+                isCombustible: false,
+                bubbleSpeed: 0.3, // 密集气泡，速度0.3s/个
+                reactionType: "displacement"
+            },
+            
+            // 4. 沉淀反应
+            {
+                id: "precipitation-silver",
+                name: "银盐沉淀反应",
+                requiredElements: ["Na", "Cl", "Ag", "N", "O"],
+                equation: "NaCl + AgNO₃ → AgCl↓ + NaNO₃",
+                description: "氯化钠与硝酸银反应，生成白色的氯化银沉淀和硝酸钠",
+                effect: "precipitate",
+                colorChange: "#F5F5F5", // 沉淀白色
+                reactantColors: ["#F8F8FF", "#F8F8FF"], // 均为无色
+                instrument: "testTube",
+                condition: "常温即可反应",
+                isCombustible: false,
+                precipitateSpeed: 0.8,
+                reactionType: "precipitation"
+            },
+            {
+                id: "precipitation-copper",
+                name: "铜盐沉淀反应",
+                requiredElements: ["Na", "O", "H", "Cu", "S"],
+                equation: "2NaOH + CuSO₄ → Cu(OH)₂↓ + Na₂SO₄",
+                description: "氢氧化钠与硫酸铜反应，生成蓝色絮状的氢氧化铜沉淀和硫酸钠",
+                effect: "precipitate",
+                colorChange: "#00BFFF", // 沉淀蓝色
+                reactantColors: ["#E6E6FA", "#1E90FF"], // NaOH(浅紫) + CuSO₄(浅蓝)
+                instrument: "beaker",
+                condition: "常温即可反应",
+                isCombustible: false,
+                precipitateSpeed: 1.2, // 缓慢下沉
+                reactionType: "precipitation"
+            },
+            
+            // 5. 气体生成反应
+            {
+                id: "gas-generation-carbonate",
+                name: "碳酸盐气体生成",
+                requiredElements: ["Ca", "C", "O", "H", "Cl"],
+                equation: "CaCO₃ + 2HCl → CaCl₂ + H₂O + CO₂↑",
+                description: "碳酸钙与盐酸反应，生成氯化钙、水和二氧化碳气体",
+                effect: "bubbles",
+                colorChange: "#F8F8FF", // 反应后无色
+                reactantColors: ["#8BC34A", "#FFF3E0"], // CaCO₃(灰白) + HCl(浅黄)
+                instrument: "beaker",
+                condition: "常温即可反应",
+                isCombustible: false,
+                bubbleSpeed: 0.4, // 连续上升，速度0.4s/个
+                reactionType: "gas-generation"
+            },
+            
+            // 6. 氧化还原反应
+            {
+                id: "redox-copper",
+                name: "铜的氧化",
+                requiredElements: ["Cu", "O"],
+                equation: "2Cu + O₂ → 2CuO",
+                description: "铜在氧气中加热，表面逐渐变黑，生成黑色的氧化铜",
+                effect: "colorChange",
+                colorChange: "#222222", // 反应后黑色
+                reactantColors: ["#CD5C5C", "#FF8C00"], // Cu(紫红) + 火焰(橙黄)
+                instrument: "alcoholLamp",
+                condition: "需要加热",
+                isCombustible: true,
+                flameColors: ["#FF8C00", "#FF8C00"], // 通用橙黄
+                reactionType: "redox"
+            }
+        ];
+
+        // DOM 元素
+        const elementsContainer = document.getElementById('elementsContainer');
+        const instrumentsContainer = document.getElementById('instrumentsContainer');
+        const selectedElements = document.getElementById('selectedElements');
+        const selectedInstrument = document.getElementById('selectedInstrument');
+        const reactionEquation = document.getElementById('reactionEquation');
+        const startExperimentBtn = document.getElementById('startExperimentBtn');
+        const stopExperimentBtn = document.getElementById('stopExperimentBtn');
+        const resetExperimentBtn = document.getElementById('resetExperimentBtn');
+        const resetAllBtn = document.getElementById('resetAllBtn');
+        const experimentInfo = document.getElementById('experimentInfo');
+        const helpBtn = document.getElementById('helpBtn');
+        const closeHelpBtn = document.getElementById('closeHelpBtn');
+        const helpModal = document.getElementById('helpModal');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+        const beaker = document.getElementById('beaker');
+        const testTube = document.getElementById('testTube');
+        const alcoholLamp = document.getElementById('alcoholLamp');
+        const liquid = document.getElementById('liquid');
+        const liquidTestTube = document.getElementById('liquidTestTube');
+        const particles = document.getElementById('particles');
+        const particlesTestTube = document.getElementById('particlesTestTube');
+        const flame = document.getElementById('flame');
+
+        // 状态变量
+        let selectedElementIds = [];
+        let selectedInstrumentId = null;
+        let currentReaction = null;
+        let isExperimentRunning = false;
+        let experimentProgress = 0;
+        let experimentTimeout = null;
+        let experimentAnimations = [];
+
+        // 初始化元素选择面板
+        function initElements() {
+            elementsContainer.innerHTML = '';
+            
+            // 按类型分组元素
+            const groupedElements = {
+                metal: elements.filter(e => e.type === 'metal'),
+                nonmetal: elements.filter(e => e.type === 'nonmetal'),
+                gas: elements.filter(e => e.type === 'gas'),
+                liquid: elements.filter(e => e.type === 'liquid')
+            };
+            
+            // 创建分类容器并添加元素
+            const categories = [
+                { key: 'metal', title: '金属', className: 'element-category-metals' },
+                { key: 'nonmetal', title: '非金属', className: 'element-category-nonmetals' },
+                { key: 'gas', title: '气体', className: 'element-category-gases' },
+                { key: 'liquid', title: '液体', className: 'element-category-liquids' }
+            ];
+            
+            categories.forEach(category => {
+                if (groupedElements[category.key].length > 0) {
+                    const categoryContainer = document.createElement('div');
+                    categoryContainer.className = 'element-category';
+                    
+                    const categoryTitle = document.createElement('div');
+                    categoryTitle.className = `element-category-title ${category.className}`;
+                    categoryTitle.textContent = `${category.title} (${groupedElements[category.key].length})`;
+                    
+                    categoryContainer.appendChild(categoryTitle);
+                    
+                    const elementsGrid = document.createElement('div');
+                    elementsGrid.className = 'element-grid';
+                    
+                    groupedElements[category.key].forEach(element => {
+                        const elementCard = document.createElement('div');
+                        elementCard.className = 'element-btn tooltip';
+                        elementCard.dataset.id = element.id;
+                        elementCard.style.backgroundColor = element.color;
+                        elementCard.style.color = element.textColor;
+                        
+                        // 获取元素类型的中文名称
+                        let typeName = '';
+                        switch(element.type) {
+                            case 'metal': typeName = '金属'; break;
+                            case 'nonmetal': typeName = '非金属'; break;
+                            case 'gas': typeName = '气体'; break;
+                            case 'liquid': typeName = '液体'; break;
+                            default: typeName = element.type;
+                        }
+                        
+                        // 生成化合价字符串
+                        const valencesStr = element.valences ? element.valences.join(', ') : '';
+                        
+                        elementCard.innerHTML = `
+                            <span class="font-bold text-xl">${element.symbol}</span>
+                            <span class="text-xs">${element.name}</span>
+                            <span class="tooltip-text">
+                                <strong>${element.name} (${element.symbol})</strong><br>
+                                类型: ${typeName}<br>
+                                常见化合价: ${valencesStr}<br>
+                                ${element.description}
+                            </span>
+                        `;
+                        
+                        elementCard.addEventListener('click', () => toggleElement(element.id));
+                        elementsGrid.appendChild(elementCard);
+                    });
+                    
+                    categoryContainer.appendChild(elementsGrid);
+                    elementsContainer.appendChild(categoryContainer);
+                }
+            });
+        }
+
+        // 初始化仪器选择面板
+        function initInstruments() {
+            instrumentsContainer.innerHTML = '';
+            
+            instruments.forEach(instrument => {
+                const instrumentCard = document.createElement('div');
+                instrumentCard.className = 'instrument-btn bg-black/40 cursor-pointer transition-all';
+                instrumentCard.dataset.id = instrument.id;
+                instrumentCard.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
+                        <i class="fa ${instrument.icon}"></i>
+                    </div>
+                    <span>${instrument.name}</span>
+                `;
+                
+                instrumentCard.addEventListener('click', () => selectInstrument(instrument.id));
+                instrumentsContainer.appendChild(instrumentCard);
+            });
+        }
+
+        // 切换元素选择状态
+        function toggleElement(elementId) {
+            const index = selectedElementIds.indexOf(elementId);
+            
+            if (index === -1) {
+                // 添加元素
+                if (selectedElementIds.length >= 4) {
+                    showMessage('最多只能选择4种元素', 'warning');
+                    return;
+                }
+                
+                selectedElementIds.push(elementId);
+                document.querySelector(`.element-btn[data-id="${elementId}"]`).classList.add('active');
+            } else {
+                // 移除元素
+                selectedElementIds.splice(index, 1);
+                document.querySelector(`.element-btn[data-id="${elementId}"]`).classList.remove('active');
+            }
+            
+            updateSelectedElementsDisplay();
+            checkForReaction();
+        }
+
+        // 更新已选择元素显示
+        function updateSelectedElementsDisplay() {
+            if (selectedElementIds.length === 0) {
+                selectedElements.innerHTML = '<p class="text-gray-400 italic text-sm">暂无选择</p>';
+                return;
+            }
+            
+            selectedElements.innerHTML = '';
+            selectedElementIds.forEach(elementId => {
+                const element = elements.find(e => e.id === elementId);
+                const elementBadge = document.createElement('div');
+                elementBadge.className = 'bg-accent/30 px-2 py-1 rounded-full text-xs flex items-center';
+                elementBadge.innerHTML = `
+                    <span class="w-3 h-3 rounded-full mr-1" style="background-color: ${element.color}"></span>
+                    ${element.name} (${element.symbol})
+                    <button class="ml-1 text-xs hover:text-danger" onclick="removeElement('${elementId}')">&times;</button>
+                `;
+                selectedElements.appendChild(elementBadge);
+            });
+        }
+
+        // 移除元素
+        function removeElement(elementId) {
+            const index = selectedElementIds.indexOf(elementId);
+            if (index !== -1) {
+                selectedElementIds.splice(index, 1);
+                document.querySelector(`.element-btn[data-id="${elementId}"]`).classList.remove('active');
+                updateSelectedElementsDisplay();
+                checkForReaction();
+            }
+        }
+
+        // 选择仪器
+        function selectInstrument(instrumentId) {
+            // 移除之前选择的仪器高亮
+            if (selectedInstrumentId) {
+                document.querySelector(`.instrument-btn[data-id="${selectedInstrumentId}"]`).classList.remove('active');
+            }
+            
+            selectedInstrumentId = instrumentId;
+            document.querySelector(`.instrument-btn[data-id="${instrumentId}"]`).classList.add('active');
+            
+            // 更新选择的仪器显示
+            const instrument = instruments.find(i => i.id === instrumentId);
+            
+            // 获取当前容器中的元素信息
+            let containerStatus = '空';
+            if (selectedElementIds.length > 0) {
+                const elementNames = selectedElementIds.map(id => {
+                    const element = elements.find(e => e.id === id);
+                    return element ? element.name : id;
+                }).join('+');
+                containerStatus = `含元素(${elementNames})`;
+            }
+            
+            selectedInstrument.innerHTML = `
+                <div class="flex flex-col">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center mr-2">
+                            <i class="fa ${instrument.icon}"></i>
+                        </div>
+                        <span>${instrument.name}</span>
+                    </div>
+                    <div class="text-xs text-gray-400 mt-1">状态: ${containerStatus}</div>
+                </div>
+            `;
+            
+            // 如果选择了酒精灯，检查是否有可燃元素组合
+            if (instrumentId === 'alcoholLamp') {
+                const hasCombustibleReaction = checkCombustibleReaction();
+                if (!hasCombustibleReaction) {
+                    showMessage('无可燃反应物，请选择可燃元素组合', 'warning');
+                }
+            }
+            
+            // 更新实验台显示
+            updateExperimentSetup();
+            
+            // 检查反应
+            checkForReaction();
+        }
+
+        // 更新实验台设置
+        function updateExperimentSetup() {
+            // 隐藏所有容器
+            beaker.classList.add('hidden');
+            testTube.classList.add('hidden');
+            alcoholLamp.classList.add('hidden');
+            
+            // 根据选择的仪器显示对应容器
+            if (selectedInstrumentId === 'beaker') {
+                beaker.classList.remove('hidden');
+            } else if (selectedInstrumentId === 'testTube') {
+                testTube.classList.remove('hidden');
+            } else if (selectedInstrumentId === 'alcoholLamp') {
+                beaker.classList.remove('hidden');
+                alcoholLamp.classList.remove('hidden');
+            }
+            
+            // 重置液体和粒子效果
+            liquid.style.height = '0';
+            liquidTestTube.style.height = '0';
+            particles.innerHTML = '';
+            particlesTestTube.innerHTML = '';
+            flame.classList.add('hidden');
+        }
+
+        // 检查是否有可燃反应
+        function checkCombustibleReaction() {
+            if (selectedElementIds.length < 2) {
+                return false;
+            }
+            
+            // 检查是否有匹配的可燃反应
+            for (const reaction of reactions) {
+                if (!reaction.isCombustible) continue;
+                
+                // 检查反应所需的元素是否都被选择
+                const hasAllElements = reaction.requiredElements.every(elementId => 
+                    selectedElementIds.includes(elementId)
+                );
+                
+                if (hasAllElements) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        // 检查是否有匹配的反应
+        function checkForReaction() {
+            // 重置当前反应
+            currentReaction = null;
+            reactionEquation.innerHTML = '<p class="text-gray-400 italic">选择元素后将显示可能的反应方程式</p>';
+            startExperimentBtn.disabled = true;
+            
+            // 如果元素数量不足，直接返回
+            if (selectedElementIds.length < 2) {
+                return;
+            }
+            
+            // 检查是否有匹配的反应
+            for (const reaction of reactions) {
+                // 检查反应所需的元素是否都被选择
+                const hasAllElements = reaction.requiredElements.every(elementId => 
+                    selectedElementIds.includes(elementId)
+                );
+                
+                // 检查是否选择了反应所需的仪器
+                const hasRequiredInstrument = !reaction.instrument || selectedInstrumentId === reaction.instrument;
+                
+                // 如果选择了酒精灯，检查反应是否可燃
+                const isCombustionAllowed = selectedInstrumentId !== 'alcoholLamp' || reaction.isCombustible;
+                
+                if (hasAllElements && hasRequiredInstrument && isCombustionAllowed) {
+                    currentReaction = reaction;
+                    break;
+                }
+            }
+            
+            // 如果找到匹配的反应，显示方程式
+            if (currentReaction) {
+                reactionEquation.innerHTML = `
+                    <div>
+                        <p class="text-lg font-semibold">${currentReaction.name}</p>
+                        <p class="mt-2 text-experiment">${formatEquation(currentReaction.equation)}</p>
+                        <p class="mt-1 text-xs text-gray-400">反应条件: ${currentReaction.condition}</p>
+                    </div>
+                `;
+                startExperimentBtn.disabled = false;
+                
+                // 更新仪器状态显示
+                updateInstrumentStatus();
+            } else if (selectedElementIds.length >= 2) {
+                // 无有效反应的友好提示
+                let noReactionMessage = "未检测到有效反应，请尝试其他元素组合";
+                let explanation = "";
+                
+                // 检测特定的无反应组合并提供科学解释
+                if (selectedElementIds.includes("Cu") && (selectedElementIds.includes("H") || selectedElementIds.includes("Cl"))) {
+                    noReactionMessage = "铜与盐酸不发生反应";
+                    explanation = "铜的金属活动性弱于氢，无法置换盐酸中的氢";
+                    
+                    // 为Cu和H/Cl元素添加闪烁效果
+                    selectedElementIds.forEach(elementId => {
+                        if (elementId === "Cu" || elementId === "H" || elementId === "Cl") {
+                            const elementCard = document.querySelector(`.element-card[data-id="${elementId}"]`);
+                            if (elementCard) {
+                                elementCard.classList.add('animate-pulse-warning');
+                                // 3秒后移除闪烁效果
+                                setTimeout(() => {
+                                    elementCard.classList.remove('animate-pulse-warning');
+                                }, 3000);
+                            }
+                        }
+                    });
+                }
+                
+                reactionEquation.innerHTML = `
+                    <div>
+                        <p class="text-[#FF4500]">${noReactionMessage}</p>
+                        ${explanation ? `<p class="text-[#FF4500] text-sm mt-1">${explanation}</p>` : ''}
+                        <div class="mt-2 text-xs text-gray-400">
+                            <p>💡 建议尝试以下组合：</p>
+                            <ul class="list-disc pl-4 mt-1 space-y-1">
+                                <li>H+Cl+Na+O - 酸碱中和反应</li>
+                                <li>Mg+O - 金属燃烧反应 (需酒精灯)</li>
+                                <li>Ca+Cl+Na+O - 沉淀反应</li>
+                                <li>Zn+Cu+S+O - 置换反应</li>
+                                <li>Fe+O - 铁的燃烧 (需酒精灯)</li>
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        // 更新仪器状态显示
+        function updateInstrumentStatus() {
+            if (!selectedInstrumentId || !currentReaction) return;
+            
+            const instrument = instruments.find(i => i.id === selectedInstrumentId);
+            const elementNames = selectedElementIds.map(id => {
+                const element = elements.find(e => e.id === id);
+                return element ? element.name : id;
+            }).join('+');
+            
+            selectedInstrument.innerHTML = `
+                <div class="flex flex-col">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center mr-2">
+                            <i class="fa ${instrument.icon}"></i>
+                        </div>
+                        <span>${instrument.name}</span>
+                    </div>
+                    <div class="text-xs text-gray-400 mt-1">状态: 含液体(${elementNames})</div>
+                </div>
+            `;
+        }
+
+        // 格式化化学方程式（添加下标）
+        function formatEquation(equation) {
+            return equation.replace(/(\d+)/g, '<sub>$1</sub>');
+        }
+
+        // 开始实验
+        function startExperiment() {
+            // 检查是否选择了元素和仪器
+            if (selectedElementIds.length === 0 || !selectedInstrumentId) {
+                showMessage('请先选择至少1种元素和1种仪器', 'error');
+                // 添加按钮闪烁效果
+                startExperimentBtn.classList.add('animate-pulse-error');
+                // 3秒后移除闪烁效果
+                setTimeout(() => {
+                    startExperimentBtn.classList.remove('animate-pulse-error');
+                }, 3000);
+                return;
+            }
+            
+            if (!currentReaction || isExperimentRunning) return;
+            
+            isExperimentRunning = true;
+            experimentProgress = 0;
+            experimentAnimations = [];
+            
+            // 切换按钮状态
+            startExperimentBtn.classList.add('hidden');
+            stopExperimentBtn.classList.remove('hidden');
+            resetExperimentBtn.disabled = true;
+            
+            // 清除之前的错误状态
+            startExperimentBtn.classList.remove('animate-pulse-error');
+            
+            // 重置实验台
+            resetExperimentVisuals();
+            
+            // 更新实验信息
+            experimentInfo.innerHTML = `
+                <p class="font-semibold text-experiment">${currentReaction.name}</p>
+                <p class="mt-1">${currentReaction.description}</p>
+                <div class="mt-2 h-2 bg-black/30 rounded-full overflow-hidden">
+                    <div id="progressBar" class="h-full bg-experiment" style="width: 0%"></div>
+                </div>
+                <p id="progressText" class="text-xs text-gray-400 mt-1">反应进度: 0%</p>
+            `;
+            
+            // 根据反应类型执行不同的动画
+            const container = selectedInstrumentId === 'testTube' ? testTube : beaker;
+            const liquidElement = selectedInstrumentId === 'testTube' ? liquidTestTube : liquid;
+            const particlesContainer = selectedInstrumentId === 'testTube' ? particlesTestTube : particles;
+            
+            // 开始进度更新
+            const progressInterval = setInterval(() => {
+                if (experimentProgress < 100) {
+                    experimentProgress += 5;
+                    document.getElementById('progressBar').style.width = `${experimentProgress}%`;
+                    document.getElementById('progressText').textContent = `反应进度: ${experimentProgress}%`;
+                }
+            }, 200);
+            
+            experimentAnimations.push({ type: 'interval', id: progressInterval });
+            
+            // 液体填充动画 - 先显示反应物颜色混合
+            const initialColor = currentReaction.reactantColors && currentReaction.reactantColors.length > 0 
+                ? currentReaction.reactantColors[0] 
+                : '#F8F8FF';
+                
+            const liquidTween = gsap.to(liquidElement, {
+                height: '60%',
+                backgroundColor: initialColor,
+                duration: 1,
+                onComplete: () => {
+                    // 如果有多种反应物颜色，创建渐变效果
+                    if (currentReaction.reactantColors && currentReaction.reactantColors.length > 1) {
+                        const colorTween = gsap.to(liquidElement, {
+                            backgroundColor: currentReaction.reactantColors[1],
+                            duration: 1,
+                            onComplete: () => {
+                                // 反应完成后变为生成物颜色
+                                gsap.to(liquidElement, {
+                                    backgroundColor: currentReaction.colorChange,
+                                    duration: 2
+                                });
+                            }
+                        });
+                        experimentAnimations.push({ type: 'tween', id: colorTween });
+                    }
+                    // 根据反应效果执行不同的粒子动画
+                    if (currentReaction.effect === 'bubbles') {
+                        createBubbles(particlesContainer);
+                    } else if (currentReaction.effect === 'flame') {
+                        createFlame();
+                    } else if (currentReaction.effect === 'precipitate') {
+                        createPrecipitate(particlesContainer);
+                    } else if (currentReaction.effect === 'colorChange') {
+                        // 颜色变化动画
+                        const colorTween = gsap.to(liquidElement, {
+                            backgroundColor: '#FFFFFF',
+                            duration: 2,
+                            yoyo: true,
+                            repeat: 1
+                        });
+                        experimentAnimations.push({ type: 'tween', id: colorTween });
+                    }
+                    
+                    // 实验完成后重新启用按钮
+                    experimentTimeout = setTimeout(() => {
+                        completeExperiment();
+                    }, 4000);
+                }
+            });
+            
+            experimentAnimations.push({ type: 'tween', id: liquidTween });
+        }
+        
+        // 完成实验
+        function completeExperiment() {
+            // 清除所有动画和定时器
+            clearExperimentAnimations();
+            
+            isExperimentRunning = false;
+            experimentProgress = 100;
+            
+            // 更新进度条
+            document.getElementById('progressBar').style.width = '100%';
+            document.getElementById('progressText').textContent = '反应进度: 100% - 实验完成';
+            
+            // 切换按钮状态
+            startExperimentBtn.textContent = '重新实验';
+            startExperimentBtn.innerHTML = '<i class="fa fa-redo mr-2"></i> 重新实验';
+            startExperimentBtn.classList.remove('hidden');
+            stopExperimentBtn.classList.add('hidden');
+            resetExperimentBtn.disabled = false;
+            
+            showMessage('实验完成！', 'success');
+        }
+        
+        // 停止实验
+        function stopExperiment() {
+            if (!isExperimentRunning) return;
+            
+            // 清除所有动画和定时器
+            clearExperimentAnimations();
+            
+            isExperimentRunning = false;
+            
+            // 切换按钮状态
+            startExperimentBtn.classList.remove('hidden');
+            stopExperimentBtn.classList.add('hidden');
+            resetExperimentBtn.disabled = false;
+            
+            // 显示中断信息
+            experimentInfo.innerHTML += `
+                <p class="text-warning mt-2">反应已中止，当前进度：${experimentProgress}%</p>
+                <p class="text-xs text-gray-400">点击"重新实验"继续或"重置实验"开始新实验</p>
+            `;
+            
+            showMessage(`实验已中断，当前进度：${experimentProgress}%`, 'warning');
+        }
+        
+        // 清除实验动画
+        function clearExperimentAnimations() {
+            // 清除所有定时器
+            if (experimentTimeout) {
+                clearTimeout(experimentTimeout);
+                experimentTimeout = null;
+            }
+            
+            // 清除所有动画
+            experimentAnimations.forEach(anim => {
+                if (anim.type === 'interval') {
+                    clearInterval(anim.id);
+                } else if (anim.type === 'tween') {
+                    anim.id.kill();
+                }
+            });
+            
+            experimentAnimations = [];
+        }
+
+        // 重置实验视觉效果
+        function resetExperimentVisuals() {
+            liquid.style.height = '0';
+            liquidTestTube.style.height = '0';
+            particles.innerHTML = '';
+            particlesTestTube.innerHTML = '';
+            flame.classList.add('hidden');
+        }
+
+        // 创建气泡效果
+        function createBubbles(container) {
+            const bubbleCount = 50;
+            // 根据反应设置气泡速度，默认0.5s/个
+            const bubbleSpeed = currentReaction.bubbleSpeed || 0.5;
+            const interval = bubbleSpeed * 1000;
+            
+            for (let i = 0; i < bubbleCount; i++) {
+                setTimeout(() => {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    
+                    // 随机大小和位置
+                    const size = Math.random() * 10 + 5;
+                    const left = Math.random() * 100;
+                    
+                    bubble.style.width = `${size}px`;
+                    bubble.style.height = `${size}px`;
+                    bubble.style.left = `${left}%`;
+                    bubble.style.bottom = '0';
+                    // 设置气泡上升速度
+                    bubble.style.animationDuration = `${3 - bubbleSpeed * 2}s`;
+                    
+                    container.appendChild(bubble);
+                    
+                    // 气泡动画结束后移除
+                    setTimeout(() => {
+                        bubble.remove();
+                    }, (3 - bubbleSpeed * 2) * 1000);
+                }, i * interval);
+            }
+        }
+
+        // 创建火焰效果
+        function createFlame() {
+            flame.classList.remove('hidden');
+            flame.classList.add('flame');
+            
+            // 如果选择了酒精灯，显示在酒精灯上
+            if (selectedInstrumentId === 'alcoholLamp') {
+                flame.style.top = '-30px';
+                flame.style.left = '50%';
+                flame.style.transform = 'translateX(-50%)';
+            } else {
+                // 否则显示在容器上方
+                const container = selectedInstrumentId === 'testTube' ? testTube : beaker;
+                const rect = container.getBoundingClientRect();
+                const containerX = rect.left + rect.width / 2;
+                const containerY = rect.top;
+                
+                flame.style.position = 'fixed';
+                flame.style.top = `${containerY - 40}px`;
+                flame.style.left = `${containerX}px`;
+                flame.style.transform = 'translateX(-50%)';
+            }
+            
+            // 3秒后熄灭火焰
+            setTimeout(() => {
+                flame.classList.add('hidden');
+            }, 3000);
+        }
+
+        // 创建沉淀效果
+        function createPrecipitate(container) {
+            const precipitateCount = 30;
+            // 根据反应设置沉淀速度，默认0.8s/个
+            const precipitateSpeed = currentReaction.precipitateSpeed || 0.8;
+            const interval = precipitateSpeed * 1000;
+            // 使用反应指定的沉淀颜色
+            const precipitateColor = currentReaction.colorChange || '#FFFFFF';
+            
+            for (let i = 0; i < precipitateCount; i++) {
+                setTimeout(() => {
+                    const precipitate = document.createElement('div');
+                    precipitate.className = 'precipitate';
+                    
+                    // 随机大小和位置
+                    const size = Math.random() * 6 + 3;
+                    const left = Math.random() * 100;
+                    
+                    precipitate.style.width = `${size}px`;
+                    precipitate.style.height = `${size}px`;
+                    precipitate.style.left = `${left}%`;
+                    precipitate.style.top = '20%';
+                    // 设置沉淀颜色
+                    precipitate.style.backgroundColor = precipitateColor;
+                    // 设置沉淀下降速度
+                    precipitate.style.animationDuration = `${4 - precipitateSpeed * 2}s`;
+                    
+                    container.appendChild(precipitate);
+                    
+                    // 沉淀动画结束后不移除，让它们堆积在底部
+                }, i * interval);
+            }
+        }
+
+        // 重置实验
+        function resetExperiment() {
+            // 停止当前实验
+            if (isExperimentRunning) {
+                stopExperiment();
+            }
+            
+            // 清除动画
+            clearExperimentAnimations();
+            
+            // 重置视觉效果
+            resetExperimentVisuals();
+            
+            // 重置状态
+            currentReaction = null;
+            isExperimentRunning = false;
+            experimentProgress = 0;
+            
+            // 更新UI
+            reactionEquation.innerHTML = '<p class="text-gray-400 italic">选择元素后将显示可能的反应方程式</p>';
+            experimentInfo.innerHTML = '<p>请选择元素和仪器开始实验</p>';
+            startExperimentBtn.innerHTML = '<i class="fa fa-play-circle mr-2"></i> 开始实验';
+            startExperimentBtn.disabled = true;
+            resetExperimentBtn.disabled = false;
+            
+            // 检查是否有有效的反应
+            if (selectedElementIds.length >= 2 && selectedInstrumentId) {
+                checkForReaction();
+            }
+        }
+
+        // 重置所有
+        function resetAll() {
+            // 重置实验
+            resetExperiment();
+            
+            // 重置选择的元素
+            selectedElementIds.forEach(elementId => {
+                document.querySelector(`.element-btn[data-id="${elementId}"]`).classList.remove('active');
+            });
+            selectedElementIds = [];
+            updateSelectedElementsDisplay();
+            
+            // 重置选择的仪器
+            if (selectedInstrumentId) {
+                document.querySelector(`.instrument-btn[data-id="${selectedInstrumentId}"]`).classList.remove('active');
+                selectedInstrumentId = null;
+                selectedInstrument.innerHTML = '<p class="text-gray-400 italic text-sm">未选择仪器</p>';
+            }
+            
+            // 重置实验台设置
+            updateExperimentSetup();
+        }
+
+        // 加载预设实验
+        function loadPresetExperiment(presetId) {
+            // 重置当前实验
+            resetAll();
+            
+            // 根据预设ID获取对应的反应
+            const presetReaction = reactions.find(r => r.id === presetId);
+            if (!presetReaction) return;
+            
+            // 选择所需的元素
+            presetReaction.requiredElements.forEach(elementId => {
+                if (!selectedElementIds.includes(elementId)) {
+                    selectedElementIds.push(elementId);
+                    document.querySelector(`.element-btn[data-id="${elementId}"]`).classList.add('active');
+                }
+            });
+            
+            // 选择所需的仪器
+            if (presetReaction.instrument) {
+                selectInstrument(presetReaction.instrument);
+            } else {
+                selectInstrument('beaker'); // 默认使用烧杯
+            }
+            
+            // 更新UI
+            updateSelectedElementsDisplay();
+            checkForReaction();
+            
+            // 显示提示
+            showMessage(`已加载${presetReaction.name}，点击"开始实验"按钮观察反应`, 'success');
+        }
+
+        // 显示消息提示
+        function showMessage(message, type = 'info') {
+            // 创建消息元素
+            const messageEl = document.createElement('div');
+            messageEl.className = `fixed top-4 right-4 px-4 py-2 rounded-lg shadow-lg z-50 transition-all transform translate-y-0 opacity-100 flex items-center`;
+            
+            // 根据类型设置样式
+            if (type === 'success') {
+                messageEl.classList.add('bg-success/90');
+                messageEl.innerHTML = `<i class="fa fa-check-circle mr-2"></i> ${message}`;
+            } else if (type === 'warning') {
+                messageEl.classList.add('bg-warning/90');
+                messageEl.innerHTML = `<i class="fa fa-exclamation-triangle mr-2"></i> ${message}`;
+            } else if (type === 'error') {
+                messageEl.classList.add('bg-danger/90');
+                messageEl.innerHTML = `<i class="fa fa-times-circle mr-2"></i> ${message}`;
+            } else {
+                messageEl.classList.add('bg-accent/90');
+                messageEl.innerHTML = `<i class="fa fa-info-circle mr-2"></i> ${message}`;
+            }
+            
+            // 添加到页面
+            document.body.appendChild(messageEl);
+            
+            // 动画显示
+            gsap.fromTo(messageEl, 
+                { y: -20, opacity: 0 },
+                { y: 0, opacity: 1, duration: 0.3 }
+            );
+            
+            // 3秒后自动消失
+            setTimeout(() => {
+                gsap.to(messageEl, {
+                    y: -20,
+                    opacity: 0,
+                    duration: 0.3,
+                    onComplete: () => messageEl.remove()
+                });
+            }, 3000);
+        }
+
+        // 初始化
+        function init() {
+            // 初始化元素和仪器面板
+            initElements();
+            initInstruments();
+            
+            // 默认选择烧杯
+            selectInstrument('beaker');
+            
+            // 面板相关元素（保留以便后续可能的功能扩展）
+            const instrumentPanel = document.querySelector('.instrument-panel');
+            const elementPanel = document.querySelector('.element-panel');
+            
+            // 绑定事件
+            startExperimentBtn.addEventListener('click', startExperiment);
+            stopExperimentBtn.addEventListener('click', stopExperiment);
+            resetExperimentBtn.addEventListener('click', resetExperiment);
+            resetAllBtn.addEventListener('click', resetAll);
+            
+            // 帮助模态框
+            helpBtn.addEventListener('click', () => {
+                helpModal.classList.remove('hidden');
+            });
+            
+            closeHelpBtn.addEventListener('click', () => {
+                helpModal.classList.add('hidden');
+            });
+            
+            // 点击模态框背景关闭
+            helpModal.addEventListener('click', (e) => {
+                if (e.target === helpModal) {
+                    helpModal.classList.add('hidden');
+                }
+            });
+            
+            // 预设实验按钮
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    loadPresetExperiment(btn.dataset.preset);
+                });
+            });
+            
+            // 预设实验面板相关
+            const presetExperimentsBtn = document.getElementById('presetExperimentsBtn');
+            const presetExperimentsModal = document.getElementById('presetExperimentsModal');
+            const closePresetExperimentsBtn = document.getElementById('closePresetExperimentsBtn');
+            const presetPanelBtns = document.querySelectorAll('#presetExperimentsModal .preset-btn');
+            
+            // 打开预设实验面板
+            presetExperimentsBtn.addEventListener('click', () => {
+                presetExperimentsModal.classList.remove('hidden');
+            });
+            
+            // 关闭预设实验面板
+            closePresetExperimentsBtn.addEventListener('click', () => {
+                presetExperimentsModal.classList.add('hidden');
+            });
+            
+            // 点击面板外部关闭
+            presetExperimentsModal.addEventListener('click', (e) => {
+                if (e.target === presetExperimentsModal) {
+                    presetExperimentsModal.classList.add('hidden');
+                }
+            });
+            
+            // 绑定预设实验面板中的按钮事件
+            presetPanelBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const presetId = btn.dataset.preset;
+                    loadPresetExperiment(presetId);
+                    presetExperimentsModal.classList.add('hidden');
+                });
+            });
+            
+            // 键盘快捷键
+            document.addEventListener('keydown', (e) => {
+                // ESC键关闭帮助模态框
+                if (e.key === 'Escape' && !helpModal.classList.contains('hidden')) {
+                    helpModal.classList.add('hidden');
+                }
+                
+                // 空格键开始实验
+                if (e.key === ' ' && !startExperimentBtn.disabled && !isExperimentRunning) {
+                    startExperiment();
+                }
+                
+                // R键重置实验
+                if (e.key.toLowerCase() === 'r' && !isExperimentRunning) {
+                    resetExperiment();
+                }
+            });
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+
+</body></html>

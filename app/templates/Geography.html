@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高中地理大气环流教学</title>
+    <!-- 移除Three.js库，改用纯Canvas实现 -->
+    <style>
+        /* 全局样式和变量 */
+        :root {
+            --primary-color: #0a2463;
+            --secondary-color: #1e3888;
+            --accent-color: #3e92cc;
+            --light-color: #d8eefe;
+            --dark-color: #1e293b;
+            --text-color: #f8fafc;
+            --panel-bg: rgba(15, 23, 42, 0.85);
+            --border-color: rgba(62, 146, 204, 0.5);
+            --highlight-color: #38bdf8;
+            --success-color: #4ade80;
+            --warning-color: #facc15;
+            --danger-color: #f87171;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            overflow: hidden;
+            height: 100vh;
+            background-image: url('https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/6d896411f2c9418cba1f82deff56c898~tplv-a9rns2rl98-image.image?rcl=20251204224616CE6A98854C82A145EBA2&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1767451613&x-signature=UWijC1ndLBrg%2FBXlUQgSxpcqC9Q%3D');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* 主容器布局 */
+        .container {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+            padding: 1rem;
+            gap: 1rem;
+        }
+
+        /* 面板通用样式 */
+        .panel {
+            background-color: var(--panel-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            background-color: rgba(30, 56, 136, 0.9);
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--light-color);
+            margin: 0;
+        }
+
+        .panel-content {
+            padding: 1rem;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        /* 左侧控制面板 */
+        .control-panel {
+            width: 25%;
+            min-width: 280px;
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--light-color);
+        }
+
+        .control-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2a7fba;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background-color: rgba(62, 146, 204, 0.2);
+            color: var(--light-color);
+            border: 1px solid var(--accent-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(62, 146, 204, 0.3);
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: var(--dark-color);
+        }
+
+        .btn-success:hover {
+            background-color: #34d399;
+        }
+
+        .btn.active {
+            background-color: var(--success-color);
+            color: var(--dark-color);
+        }
+
+        /* 滑块控件 */
+        .slider-container {
+            margin: 1rem 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+            margin: 0.5rem 0;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            background: var(--highlight-color);
+            transform: scale(1.2);
+        }
+
+        .slider-value {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--light-color);
+        }
+
+        /* 中间地球展示区 */
+        .earth-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            min-width: 0;
+        }
+
+        .earth-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .earth-viewer {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 8px;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        #earth-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(62, 146, 204, 0.3);
+        }
+
+        .earth-controls {
+            position: absolute;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 0.5rem;
+            z-index: 10;
+        }
+
+        .earth-info {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background-color: rgba(15, 23, 42, 0.7);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            border: 1px solid var(--border-color);
+        }
+
+        /* 右侧信息面板 */
+        .info-panel {
+            width: 25%;
+            min-width: 280px;
+        }
+
+        .info-section {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(62, 146, 204, 0.2);
+        }
+
+        .info-section:last-child {
+            border-bottom: none;
+        }
+
+        .info-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--highlight-color);
+        }
+
+        .info-content {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--light-color);
+        }
+
+        .info-list {
+            list-style-type: none;
+            padding-left: 1rem;
+        }
+
+        .info-list li {
+            position: relative;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-list li::before {
+            content: "•";
+            color: var(--accent-color);
+            position: absolute;
+            left: -1rem;
+        }
+
+        /* 动态元素 */
+        .circulation-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .circulation-overlay.active {
+            opacity: 1;
+        }
+
+        /* 标签和标记 */
+        .tag {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .tag-primary {
+            background-color: rgba(62, 146, 204, 0.2);
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+        }
+
+        .tag-success {
+            background-color: rgba(74, 222, 128, 0.2);
+            color: var(--success-color);
+            border: 1px solid var(--success-color);
+        }
+
+        .tag-warning {
+            background-color: rgba(250, 204, 21, 0.2);
+            color: var(--warning-color);
+            border: 1px solid var(--warning-color);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+                overflow-y: auto;
+            }
+
+            .control-panel, .info-panel {
+                width: 100%;
+                min-width: auto;
+            }
+
+            .earth-container {
+                height: 60vh;
+                min-height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+            }
+
+            .container {
+                padding: 0.5rem;
+                gap: 0.5rem;
+            }
+
+            .panel-content {
+                padding: 0.75rem;
+            }
+
+            .control-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* 动画效果 */
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(62, 146, 204, 0.4);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(62, 146, 204, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(62, 146, 204, 0);
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--highlight-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧控制面板 -->
+        <div class="panel control-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">控制面板</h2>
+            </div>
+            <div class="panel-content">
+                <div class="control-group">
+                    <label>环流模式</label>
+                    <div class="control-buttons">
+                        <button class="btn btn-primary active" data-mode="single">单圈环流</button>
+                        <button class="btn btn-secondary" data-mode="three">三圈环流</button>
+                        <button class="btn btn-secondary" data-mode="seasonal">季节变化</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>地球图层</label>
+                    <div class="control-buttons">
+                        <button class="btn btn-primary active" data-layer="terrain">地形图层</button>
+                        <button class="btn btn-secondary" data-layer="temperature">温度分布</button>
+                        <button class="btn btn-secondary" data-layer="pressure">气压分布</button>
+                        <button class="btn btn-secondary" data-layer="winds">风流线</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>显示选项</label>
+                    <div class="control-buttons">
+                        <button class="btn btn-secondary active" data-display="clouds">云层</button>
+                        <button class="btn btn-secondary" data-display="night">夜景</button>
+                        <button class="btn btn-secondary active" data-display="grid">经纬网格</button>
+                        <button class="btn btn-secondary active" data-display="terminator">晨昏线</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>地球自转速度</label>
+                    <div class="slider-container">
+                        <input type="range" min="0" max="10" value="5" class="slider" id="rotation-speed">
+                        <div class="slider-value">
+                            <span>慢</span>
+                            <span id="speed-value">5</span>
+                            <span>快</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>环流动画速度</label>
+                    <div class="slider-container">
+                        <input type="range" min="0" max="10" value="5" class="slider" id="circulation-speed">
+                        <div class="slider-value">
+                            <span>慢</span>
+                            <span id="circulation-value">5</span>
+                            <span>快</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>季节设置</label>
+                    <div class="control-buttons">
+                        <button class="btn btn-secondary" data-season="spring">春分</button>
+                        <button class="btn btn-secondary" data-season="summer">夏至</button>
+                        <button class="btn btn-secondary" data-season="autumn">秋分</button>
+                        <button class="btn btn-secondary" data-season="winter">冬至</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>教学模式</label>
+                    <div class="control-buttons">
+                        <button class="btn btn-success" id="start-tutorial">开始教学</button>
+                        <button class="btn btn-secondary" id="reset-model">重置模型</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中间地球展示区 -->
+        <div class="panel earth-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">地球大气环流</h2>
+            </div>
+            <div class="earth-viewer">
+                <canvas id="earth-canvas"></canvas>
+                <div class="earth-info">
+                    <div id="current-info">当前模式: 单圈环流</div>
+                </div>
+                <div class="earth-controls">
+                    <button class="btn btn-secondary" id="rotate-left">
+                        <span>←</span> 左旋转
+                    </button>
+                    <button class="btn btn-secondary" id="rotate-right">
+                        右旋转 <span>→</span>
+                    </button>
+                    <button class="btn btn-secondary" id="zoom-in">
+                        <span>+</span> 放大
+                    </button>
+                    <button class="btn btn-secondary" id="zoom-out">
+                        缩小 <span>-</span>
+                    </button>
+                </div>
+                <div class="circulation-overlay" id="circulation-overlay"></div>
+            </div>
+        </div>
+
+        <!-- 右侧信息面板 -->
+        <div class="panel info-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">教学信息</h2>
+            </div>
+            <div class="panel-content">
+                <div class="info-section" id="current-mode-info">
+                    <h3 class="info-title">单圈环流</h3>
+                    <div class="info-content">
+                        <p>单圈环流是大气环流的最简单形式，假设地球不自转，地表性质均一，仅受太阳辐射在高低纬度间的差异影响。</p>
+                        <ul class="info-list">
+                            <li>赤道地区空气受热膨胀上升</li>
+                            <li>极地地区空气冷却收缩下沉</li>
+                            <li>高空空气从赤道流向极地</li>
+                            <li>近地面空气从极地流向赤道</li>
+                        </ul>
+                        <p>这种理想化的环流模式帮助我们理解大气运动的基本原理。</p>
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h3 class="info-title">气压带分布</h3>
+                    <div class="info-content">
+                        <p>地球表面形成了7个主要气压带：</p>
+                        <div class="tags">
+                            <span class="tag tag-primary">赤道低气压带</span>
+                            <span class="tag tag-warning">副热带高气压带</span>
+                            <span class="tag tag-primary">副极地低气压带</span>
+                            <span class="tag tag-warning">极地高气压带</span>
+                        </div>
+                        <p>这些气压带的分布对全球气候和天气系统有着决定性影响。</p>
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h3 class="info-title">风带分布</h3>
+                    <div class="info-content">
+                        <p>在气压带之间形成了6个主要风带：</p>
+                        <ul class="info-list">
+                            <li>东北信风带（北半球）</li>
+                            <li>东南信风带（南半球）</li>
+                            <li>盛行西风带（南北半球）</li>
+                            <li>极地东风带（南北半球）</li>
+                        </ul>
+                        <p>风带的形成受到气压梯度力、地转偏向力和摩擦力的共同影响。</p>
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h3 class="info-title">季节变化</h3>
+                    <div class="info-content">
+                        <p>由于太阳直射点的季节移动，气压带和风带也会随之季节性移动：</p>
+                        <ul class="info-list">
+                            <li>北半球夏季北移</li>
+                            <li>北半球冬季南移</li>
+                            <li>移动幅度约为10°纬度</li>
+                            <li>滞后于太阳直射点移动约1个月</li>
+                        </ul>
+                        <p>这种季节性移动对季风气候的形成有着重要影响。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentMode = 'single'; // 当前环流模式：single, three, seasonal
+        let currentSeason = 'spring'; // 当前季节：spring, summer, autumn, winter
+        let currentLayer = 'terrain'; // 当前地球图层：terrain, temperature, pressure, sunlight
+        let displayOptions = ['grid', 'terminator']; // 当前显示选项：grid, terminator, sunlight
+        let rotationSpeed = 5; // 地球自转速度
+        let isRotating = true; // 是否正在自转
+        let tutorialActive = false; // 是否正在进行教学
+        let circulationSpeed = 5; // 环流动画速度
+        let showCirculation = true; // 是否显示环流
+
+        // Canvas相关变量
+        let canvas, ctx;
+        let canvasWidth, canvasHeight;
+        let earthRadius;
+        let centerX, centerY;
+        let scale = 1; // 缩放比例
+        let rotation = 0; // 地球自转角度（弧度）
+        let tilt = 23.5 * Math.PI / 180; // 地轴倾斜角度（23.5度）
+        let isDragging = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+        let showCoordinates = false;
+        let mouseLat = 0;
+        let mouseLng = 0;
+        let hemisphere = 'north'; // 当前显示的半球：north, south
+
+        // 季节相关变量
+        let sunAngle = 0; // 太阳直射点角度
+        let dayTime = 12; // 模拟时间（小时）
+        
+        // 环流动画相关变量
+        let circulationParticles = []; // 环流粒子
+        let animationTime = 0; // 动画时间计数器
+        let pressureBelts = []; // 气压带位置
+        let windBelts = []; // 风带位置
+
+        // 初始化函数
+        function init() {
+            // 获取Canvas元素
+            canvas = document.getElementById('earth-canvas');
+            ctx = canvas.getContext('2d');
+            
+            // 设置Canvas尺寸
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // 添加事件监听器
+            addEventListeners();
+            
+            // 初始化环流粒子
+            initCirculationParticles();
+            
+            // 初始化气压带和风带
+            initPressureAndWindBelts();
+            
+            // 开始动画循环
+            animate();
+        }
+
+        // 调整Canvas尺寸
+        function resizeCanvas() {
+            const container = document.querySelector('.earth-viewer');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            canvasWidth = canvas.width;
+            canvasHeight = canvas.height;
+            
+            // 计算地球尺寸和中心点
+            earthRadius = Math.min(canvasWidth, canvasHeight) * 0.4;
+            centerX = canvasWidth / 2;
+            centerY = canvasHeight / 2;
+        }
+
+        // 添加事件监听器
+        function addEventListeners() {
+            // 环流模式按钮
+            document.querySelectorAll('[data-mode]').forEach(button => {
+                button.addEventListener('click', function() {
+                    setCirculationMode(this.dataset.mode);
+                    
+                    // 更新按钮状态
+                    document.querySelectorAll('[data-mode]').forEach(btn => {
+                        btn.classList.remove('active');
+                        btn.classList.add('btn-secondary');
+                        btn.classList.remove('btn-primary');
+                    });
+                    this.classList.add('active');
+                    this.classList.remove('btn-secondary');
+                    this.classList.add('btn-primary');
+                });
+            });
+            
+            // 地球图层按钮
+            document.querySelectorAll('[data-layer]').forEach(button => {
+                button.addEventListener('click', function() {
+                    setEarthLayer(this.dataset.layer);
+                    
+                    // 更新按钮状态
+                    document.querySelectorAll('[data-layer]').forEach(btn => {
+                        btn.classList.remove('active');
+                        btn.classList.add('btn-secondary');
+                        btn.classList.remove('btn-primary');
+                    });
+                    this.classList.add('active');
+                    this.classList.remove('btn-secondary');
+                    this.classList.add('btn-primary');
+                });
+            });
+            
+            // 显示选项按钮
+            document.querySelectorAll('[data-display]').forEach(button => {
+                button.addEventListener('click', function() {
+                    toggleDisplayOption(this.dataset.display);
+                    this.classList.toggle('active');
+                });
+            });
+            
+            // 季节按钮
+            document.querySelectorAll('[data-season]').forEach(button => {
+                button.addEventListener('click', function() {
+                    setSeason(this.dataset.season);
+                    
+                    // 更新按钮状态
+                    document.querySelectorAll('[data-season]').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+            
+            // 自转速度滑块
+            const speedSlider = document.getElementById('rotation-speed');
+            const speedValue = document.getElementById('speed-value');
+            speedSlider.addEventListener('input', function() {
+                rotationSpeed = parseInt(this.value);
+                speedValue.textContent = rotationSpeed;
+            });
+            
+            // 环流动画速度滑块
+            const circulationSlider = document.getElementById('circulation-speed');
+            const circulationValue = document.getElementById('circulation-value');
+            circulationSlider.addEventListener('input', function() {
+                circulationSpeed = parseInt(this.value);
+                circulationValue.textContent = circulationSpeed;
+            });
+            
+            // 地球控制按钮
+            document.getElementById('rotate-left').addEventListener('click', () => {
+                rotation -= Math.PI / 6;
+            });
+            
+            document.getElementById('rotate-right').addEventListener('click', () => {
+                rotation += Math.PI / 6;
+            });
+            
+            document.getElementById('zoom-in').addEventListener('click', () => {
+                scale = Math.min(scale * 1.2, 2);
+            });
+            
+            document.getElementById('zoom-out').addEventListener('click', () => {
+                scale = Math.max(scale / 1.2, 0.5);
+            });
+            
+            // 教学模式按钮
+            document.getElementById('start-tutorial').addEventListener('click', startTutorial);
+            document.getElementById('reset-model').addEventListener('click', resetModel);
+            
+            // 鼠标拖拽控制
+            canvas.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+                canvas.style.cursor = 'grabbing';
+            });
+            
+            canvas.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    const deltaX = e.clientX - lastMouseX;
+                    rotation += deltaX * 0.01;
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                }
+                
+                // 计算鼠标位置对应的经纬度
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left - centerX;
+                const y = e.clientY - rect.top - centerY;
+                
+                // 检查是否在地球范围内
+                const distance = Math.sqrt(x*x + y*y);
+                if (distance <= earthRadius * scale) {
+                    showCoordinates = true;
+                    canvas.style.cursor = isDragging ? 'grabbing' : 'pointer';
+                    
+                    // 计算经纬度
+                    const angle = Math.atan2(y, x);
+                    const lat = Math.asin(y / (earthRadius * scale)) * 180 / Math.PI;
+                    const lng = (angle * 180 / Math.PI + 90 + rotation * 180 / Math.PI) % 360;
+                    
+                    mouseLat = Math.round(lat * 10) / 10;
+                    mouseLng = Math.round(lng * 10) / 10;
+                } else {
+                    showCoordinates = false;
+                    canvas.style.cursor = 'default';
+                }
+            });
+            
+            canvas.addEventListener('mouseup', () => {
+                isDragging = false;
+                canvas.style.cursor = 'default';
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                isDragging = false;
+                showCoordinates = false;
+                canvas.style.cursor = 'default';
+            });
+            
+            // 鼠标滚轮缩放
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                if (e.deltaY < 0) {
+                    scale = Math.min(scale * 1.1, 2);
+                } else {
+                    scale = Math.max(scale / 1.1, 0.5);
+                }
+            });
+            
+            // 点击切换半球
+            canvas.addEventListener('click', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left - centerX;
+                const y = e.clientY - rect.top - centerY;
+                const distance = Math.sqrt(x*x + y*y);
+                
+                if (distance <= earthRadius * scale) {
+                    hemisphere = hemisphere === 'north' ? 'south' : 'north';
+                }
+            });
+        }
+
+        // 设置环流模式
+        function setCirculationMode(mode) {
+            currentMode = mode;
+            
+            // 更新信息面板
+            updateInfoPanel();
+            
+            // 更新当前模式显示
+            const modeNames = {
+                'single': '单圈环流',
+                'three': '三圈环流',
+                'seasonal': '季节变化模式'
+            };
+            document.getElementById('current-info').textContent = `当前模式: ${modeNames[mode]}`;
+        }
+
+        // 设置地球图层
+        function setEarthLayer(layer) {
+            currentLayer = layer;
+            
+            // 更新当前图层显示
+            const layerNames = {
+                'terrain': '基础地图',
+                'temperature': '温度分布',
+                'pressure': '气压分布',
+                'sunlight': '光照图层'
+            };
+            document.getElementById('current-info').textContent = `当前图层: ${layerNames[layer]}`;
+        }
+
+        // 切换显示选项
+        function toggleDisplayOption(option) {
+            const index = displayOptions.indexOf(option);
+            if (index === -1) {
+                displayOptions.push(option);
+            } else {
+                displayOptions.splice(index, 1);
+            }
+        }
+
+        // 设置季节
+        function setSeason(season) {
+            currentSeason = season;
+            
+            // 更新太阳直射点角度
+            switch (season) {
+                case 'spring':
+                    sunAngle = 0; // 春分，直射赤道
+                    break;
+                case 'summer':
+                    sunAngle = 23.5 * Math.PI / 180; // 夏至，直射北回归线
+                    break;
+                case 'autumn':
+                    sunAngle = 0; // 秋分，直射赤道
+                    break;
+                case 'winter':
+                    sunAngle = -23.5 * Math.PI / 180; // 冬至，直射南回归线
+                    break;
+            }
+            
+            // 更新信息面板
+            updateInfoPanel();
+        }
+
+        // 更新信息面板
+        function updateInfoPanel() {
+            const infoSection = document.getElementById('current-mode-info');
+            
+            let title, content;
+            
+            switch (currentMode) {
+                case 'single':
+                    title = '单圈环流';
+                    content = `
+                        <p>单圈环流是大气环流的最简单形式，假设地球不自转，地表性质均一，仅受太阳辐射在高低纬度间的差异影响。</p>
+                        <ul class="info-list">
+                            <li>赤道地区空气受热膨胀上升</li>
+                            <li>极地地区空气冷却收缩下沉</li>
+                            <li>高空空气从赤道流向极地</li>
+                            <li>近地面空气从极地流向赤道</li>
+                        </ul>
+                        <p>这种理想化的环流模式帮助我们理解大气运动的基本原理。</p>
+                    `;
+                    break;
+                    
+                case 'three':
+                    title = '三圈环流';
+                    content = `
+                        <p>三圈环流是考虑地球自转（地转偏向力）后的大气环流模式，在南北半球各形成三个环流圈：</p>
+                        <ul class="info-list">
+                            <li><strong>低纬环流（哈德莱环流）</strong>：赤道到30°纬度</li>
+                            <li><strong>中纬环流（费雷尔环流）</strong>：30°到60°纬度</li>
+                            <li><strong>高纬环流（极地环流）</strong>：60°到90°纬度</li>
+                        </ul>
+                        <p>三圈环流形成了7个气压带和6个风带，对全球气候分布有决定性影响。</p>
+                    `;
+                    break;
+                    
+                case 'seasonal':
+                    title = '季节变化';
+                    const seasonInfo = {
+                        'spring': '春分时，太阳直射赤道，气压带和风带分布均匀。',
+                        'summer': '夏至时，太阳直射北回归线，气压带和风带北移约10°。',
+                        'autumn': '秋分时，太阳再次直射赤道，气压带和风带分布均匀。',
+                        'winter': '冬至时，太阳直射南回归线，气压带和风带南移约10°。'
+                    };
+                    
+                    content = `
+                        <p>由于地球公转，太阳直射点在南北回归线之间移动，导致气压带和风带的季节性移动：</p>
+                        <ul class="info-list">
+                            <li>移动规律：北半球夏季北移，冬季南移</li>
+                            <li>移动幅度：约10°纬度</li>
+                            <li>移动滞后：比太阳直射点移动滞后约1个月</li>
+                        </ul>
+                        <p><strong>${getSeasonName(currentSeason)}：</strong>${seasonInfo[currentSeason]}</p>
+                        <p>这种季节性移动是季风气候形成的重要原因。</p>
+                    `;
+                    break;
+            }
+            
+            infoSection.innerHTML = `
+                <h3 class="info-title">${title}</h3>
+                <div class="info-content">${content}</div>
+            `;
+        }
+
+        // 获取季节名称
+        function getSeasonName(season) {
+            const names = {
+                'spring': '春分',
+                'summer': '夏至',
+                'autumn': '秋分',
+                'winter': '冬至'
+            };
+            return names[season] || season;
+        }
+
+        // 开始教学模式
+        function startTutorial() {
+            tutorialActive = true;
+            
+            // 重置模型
+            resetModel();
+            
+            // 设置为单圈环流模式
+            setCirculationMode('single');
+            document.querySelector('[data-mode="single"]').click();
+            
+            // 显示教学提示
+            showTutorialMessage('欢迎进入大气环流教学模式！我们将从单圈环流开始，逐步了解大气环流的形成原理。');
+            
+            // 这里可以添加更详细的教学步骤
+        }
+
+        // 显示教学提示
+        function showTutorialMessage(message) {
+            // 创建提示元素
+            const tutorialMessage = document.createElement('div');
+            tutorialMessage.style.position = 'absolute';
+            tutorialMessage.style.top = '50%';
+            tutorialMessage.style.left = '50%';
+            tutorialMessage.style.transform = 'translate(-50%, -50%)';
+            tutorialMessage.style.backgroundColor = 'rgba(15, 23, 42, 0.9)';
+            tutorialMessage.style.color = 'white';
+            tutorialMessage.style.padding = '1.5rem';
+            tutorialMessage.style.borderRadius = '8px';
+            tutorialMessage.style.border = '1px solid var(--border-color)';
+            tutorialMessage.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.3)';
+            tutorialMessage.style.zIndex = '100';
+            tutorialMessage.style.maxWidth = '80%';
+            tutorialMessage.style.textAlign = 'center';
+            
+            // 添加消息内容
+            tutorialMessage.innerHTML = `
+                <p style="margin-bottom: 1rem;">${message}</p>
+                <button class="btn btn-primary" id="tutorial-next">下一步</button>
+            `;
+            
+            // 添加到页面
+            document.body.appendChild(tutorialMessage);
+            
+            // 添加下一步按钮事件
+            document.getElementById('tutorial-next').addEventListener('click', () => {
+                document.body.removeChild(tutorialMessage);
+                
+                // 根据当前模式进行下一步教学
+                if (currentMode === 'single') {
+                    // 单圈环流教学完成，进入三圈环流
+                    setTimeout(() => {
+                        setCirculationMode('three');
+                        document.querySelector('[data-mode="three"]').click();
+                        showTutorialMessage('现在我们看到的是三圈环流模式。由于地球自转产生的地转偏向力，单圈环流被分解为三个环流圈：低纬环流、中纬环流和高纬环流。');
+                    }, 500);
+                } else if (currentMode === 'three') {
+                    // 三圈环流教学完成，进入季节变化
+                    setTimeout(() => {
+                        setCirculationMode('seasonal');
+                        document.querySelector('[data-mode="seasonal"]').click();
+                        showTutorialMessage('接下来我们了解气压带和风带的季节变化。由于太阳直射点的季节性移动，气压带和风带也会随之移动，这是季风气候形成的重要原因。');
+                    }, 500);
+                } else if (currentMode === 'seasonal') {
+                    // 季节变化教学完成，显示不同季节
+                    setTimeout(() => {
+                        setSeason('summer');
+                        document.querySelector('[data-season="summer"]').click();
+                        showTutorialMessage('夏至时，太阳直射北回归线，气压带和风带北移约10°。这导致北半球夏季风的形成。');
+                    }, 500);
+                } else {
+                    // 教学完成
+                    tutorialActive = false;
+                    showTutorialMessage('教学模式已完成！您可以通过控制面板自由探索不同的环流模式和季节变化。');
+                }
+            });
+        }
+
+        // 重置模型
+        function resetModel() {
+            // 重置所有参数
+            currentMode = 'single';
+            currentSeason = 'spring';
+            currentLayer = 'terrain';
+            displayOptions = ['grid', 'terminator'];
+            rotationSpeed = 5;
+            circulationSpeed = 5;
+            isRotating = true;
+            tutorialActive = false;
+            rotation = 0;
+            scale = 1;
+            hemisphere = 'north';
+            sunAngle = 0;
+            animationTime = 0;
+            
+            // 重置UI
+            document.getElementById('rotation-speed').value = 5;
+            document.getElementById('speed-value').textContent = 5;
+            document.getElementById('circulation-speed').value = 5;
+            document.getElementById('circulation-value').textContent = 5;
+            
+            // 重置按钮状态
+            document.querySelectorAll('[data-mode]').forEach(btn => {
+                btn.classList.remove('active');
+                btn.classList.add('btn-secondary');
+                btn.classList.remove('btn-primary');
+            });
+            document.querySelector('[data-mode="single"]').classList.add('active');
+            document.querySelector('[data-mode="single"]').classList.remove('btn-secondary');
+            document.querySelector('[data-mode="single"]').classList.add('btn-primary');
+            
+            document.querySelectorAll('[data-layer]').forEach(btn => {
+                btn.classList.remove('active');
+                btn.classList.add('btn-secondary');
+                btn.classList.remove('btn-primary');
+            });
+            document.querySelector('[data-layer="terrain"]').classList.add('active');
+            document.querySelector('[data-layer="terrain"]').classList.remove('btn-secondary');
+            document.querySelector('[data-layer="terrain"]').classList.add('btn-primary');
+            
+            document.querySelectorAll('[data-display]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector('[data-display="grid"]').classList.add('active');
+            document.querySelector('[data-display="terminator"]').classList.add('active');
+            
+            document.querySelectorAll('[data-season]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // 更新信息面板
+            updateInfoPanel();
+            
+            // 更新当前模式显示
+            document.getElementById('current-info').textContent = '当前模式: 单圈环流';
+            
+            // 重置环流粒子和气压带风带
+            circulationParticles = [];
+            pressureBelts = [];
+            windBelts = [];
+            initCirculationParticles();
+            initPressureAndWindBelts();
+        }
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // 清除画布
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+            
+            // 更新环流粒子
+            updateCirculationParticles();
+            
+            // 绘制地球
+            drawEarth();
+            
+            // 更新地球自转
+            if (isRotating && rotationSpeed > 0) {
+                rotation += rotationSpeed * 0.001;
+            }
+            
+            // 更新模拟时间
+            dayTime = (dayTime + 0.01) % 24;
+            
+            // 更新动画时间
+            animationTime += 0.01 * circulationSpeed;
+        }
+
+        // 绘制地球
+        function drawEarth() {
+            // 保存当前状态
+            ctx.save();
+            
+            // 移动到中心点
+            ctx.translate(centerX, centerY);
+            
+            // 应用缩放
+            ctx.scale(scale, scale);
+            
+            // 绘制地球主体
+            drawEarthBody();
+            
+            // 绘制经纬网格
+            if (displayOptions.includes('grid')) {
+                drawGrid();
+            }
+            
+            // 绘制特殊纬线
+            drawSpecialLines();
+            
+            // 绘制地轴
+            drawAxis();
+            
+            // 绘制大陆轮廓
+            drawContinents();
+            
+            // 绘制晨昏线
+            if (displayOptions.includes('terminator')) {
+                drawTerminator();
+            }
+            
+            // 绘制太阳直射点
+            drawSunPosition();
+            
+            // 绘制环流动画
+            if (showCirculation) {
+                drawCirculation();
+            }
+            
+            // 根据当前图层绘制不同内容
+            switch (currentLayer) {
+                case 'temperature':
+                    drawTemperatureLayer();
+                    break;
+                case 'pressure':
+                    drawPressureLayer();
+                    break;
+                case 'sunlight':
+                    drawSunlightLayer();
+                    break;
+            }
+            
+            // 绘制经纬度坐标
+            if (showCoordinates) {
+                drawCoordinates();
+            }
+            
+            // 恢复状态
+            ctx.restore();
+        }
+
+        // 绘制地球主体
+        function drawEarthBody() {
+            // 创建径向渐变
+            const gradient = ctx.createRadialGradient(
+                -earthRadius * 0.3, -earthRadius * 0.3, 0,
+                0, 0, earthRadius
+            );
+            
+            // 根据图层设置不同的渐变颜色
+            if (currentLayer === 'temperature') {
+                // 温度图层：蓝色到红色渐变
+                gradient.addColorStop(0, '#3b82f6'); // 冷色
+                gradient.addColorStop(1, '#ef4444'); // 暖色
+            } else if (currentLayer === 'pressure') {
+                // 气压图层：绿色到黄色渐变
+                gradient.addColorStop(0, '#10b981');
+                gradient.addColorStop(1, '#f59e0b');
+            } else if (currentLayer === 'sunlight') {
+                // 光照图层：明亮的蓝色
+                gradient.addColorStop(0, '#60a5fa');
+                gradient.addColorStop(1, '#1d4ed8');
+            } else {
+                // 基础地图：蓝色渐变
+                gradient.addColorStop(0, '#3b82f6');
+                gradient.addColorStop(1, '#1d4ed8');
+            }
+            
+            // 绘制地球圆形
+            ctx.beginPath();
+            ctx.arc(0, 0, earthRadius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // 添加光泽效果
+            const glossGradient = ctx.createRadialGradient(
+                -earthRadius * 0.3, -earthRadius * 0.3, 0,
+                -earthRadius * 0.3, -earthRadius * 0.3, earthRadius * 0.5
+            );
+            glossGradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+            glossGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, earthRadius, 0, Math.PI * 2);
+            ctx.fillStyle = glossGradient;
+            ctx.fill();
+        }
+
+        // 绘制经纬网格
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 0.5;
+            
+            // 绘制经线（每30度一条）
+            for (let lng = 0; lng < 360; lng += 30) {
+                const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                
+                ctx.beginPath();
+                
+                // 根据当前显示的半球调整绘制范围
+                const latStart = hemisphere === 'north' ? -90 : 0;
+                const latEnd = hemisphere === 'north' ? 90 : 180;
+                
+                for (let lat = latStart; lat <= latEnd; lat += 1) {
+                    const latRad = lat * Math.PI / 180;
+                    const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                    const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                             earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                    
+                    if (lat === latStart) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                
+                ctx.stroke();
+                
+                // 标注经度（仅在赤道上标注）
+                if (displayOptions.includes('grid')) {
+                    const x = earthRadius * Math.cos(lngRad);
+                    const y = earthRadius * Math.sin(lngRad) * Math.cos(tilt);
+                    
+                    // 检查点是否在可见范围内
+                    if (Math.abs(x) < earthRadius * 1.1 && Math.abs(y) < earthRadius * 1.1) {
+                        ctx.fillStyle = 'white';
+                        ctx.font = '10px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(`${lng}°`, x, y + 15);
+                    }
+                }
+            }
+            
+            // 绘制纬线（每30度一条）
+            for (let lat = -90; lat <= 90; lat += 30) {
+                const latRad = lat * Math.PI / 180;
+                
+                ctx.beginPath();
+                
+                // 根据当前显示的半球决定是否绘制
+                if ((hemisphere === 'north' && lat >= 0) || 
+                    (hemisphere === 'south' && lat <= 0)) {
+                    
+                    for (let lng = 0; lng <= 360; lng += 1) {
+                        const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                        const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                        const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                                 earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                        
+                        if (lng === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                    
+                    ctx.closePath();
+                    ctx.stroke();
+                    
+                    // 标注纬度（仅在0度经线上标注）
+                    if (lat !== 0) { // 赤道在特殊线中标注
+                        const lngRad = (-90) * Math.PI / 180 + rotation;
+                        const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                        const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                                 earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                        
+                        // 检查点是否在可见范围内
+                        if (Math.abs(x) < earthRadius * 1.1 && Math.abs(y) < earthRadius * 1.1) {
+                            ctx.fillStyle = 'white';
+                            ctx.font = '10px Arial';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(`${lat}°`, x - 15, y);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 绘制特殊纬线
+        function drawSpecialLines() {
+            ctx.lineWidth = 1.5;
+            
+            // 赤道
+            ctx.strokeStyle = '#00ffff';
+            ctx.beginPath();
+            for (let lng = 0; lng <= 360; lng += 1) {
+                const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                const x = earthRadius * Math.cos(lngRad);
+                const y = earthRadius * Math.sin(lngRad) * Math.cos(tilt);
+                
+                if (lng === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.closePath();
+            ctx.stroke();
+            
+            // 标注赤道
+            const equatorX = earthRadius * Math.cos(rotation - Math.PI/2);
+            const equatorY = earthRadius * Math.sin(rotation - Math.PI/2) * Math.cos(tilt);
+            ctx.fillStyle = '#00ffff';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('赤道', equatorX, equatorY - 15);
+            
+            // 北回归线（23.5°N）
+            ctx.strokeStyle = '#ff8800';
+            ctx.beginPath();
+            for (let lng = 0; lng <= 360; lng += 1) {
+                const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                const latRad = 23.5 * Math.PI / 180;
+                const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                         earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                
+                if (lng === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.closePath();
+            ctx.stroke();
+            
+            // 南回归线（23.5°S）
+            ctx.strokeStyle = '#ff8800';
+            ctx.beginPath();
+            for (let lng = 0; lng <= 360; lng += 1) {
+                const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                const latRad = -23.5 * Math.PI / 180;
+                const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                         earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                
+                if (lng === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.closePath();
+            ctx.stroke();
+            
+            // 北极圈（66.5°N）
+            ctx.strokeStyle = '#8800ff';
+            ctx.beginPath();
+            for (let lng = 0; lng <= 360; lng += 1) {
+                const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                const latRad = 66.5 * Math.PI / 180;
+                const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                         earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                
+                if (lng === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.closePath();
+            ctx.stroke();
+            
+            // 南极圈（66.5°S）
+            ctx.strokeStyle = '#8800ff';
+            ctx.beginPath();
+            for (let lng = 0; lng <= 360; lng += 1) {
+                const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                const latRad = -66.5 * Math.PI / 180;
+                const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                         earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                
+                if (lng === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.closePath();
+            ctx.stroke();
+        }
+
+        // 绘制地轴
+        function drawAxis() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.lineWidth = 2;
+            
+            // 计算地轴两端点
+            const axisLength = earthRadius * 1.2;
+            const northPoleX = 0;
+            const northPoleY = -axisLength * Math.sin(tilt);
+            const southPoleX = 0;
+            const southPoleY = axisLength * Math.sin(tilt);
+            
+            // 绘制地轴
+            ctx.beginPath();
+            ctx.moveTo(northPoleX, northPoleY);
+            ctx.lineTo(southPoleX, southPoleY);
+            ctx.stroke();
+            
+            // 绘制北极点
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(northPoleX, northPoleY, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制南极点
+            ctx.beginPath();
+            ctx.arc(southPoleX, southPoleY, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 标注北极和南极
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('北极', northPoleX, northPoleY - 10);
+            ctx.fillText('南极', southPoleX, southPoleY + 15);
+        }
+
+        // 绘制大陆轮廓
+        function drawContinents() {
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.7)'; // 浅绿色
+            ctx.strokeStyle = 'rgba(5, 150, 105, 0.8)';
+            ctx.lineWidth = 1;
+            
+            // 简化的大陆轮廓（使用近似的多边形）
+            const continents = [
+                // 北美洲
+                [
+                    [40, -100], [50, -120], [60, -140], [70, -150], [80, -120],
+                    [70, -80], [60, -70], [50, -80], [40, -70], [30, -80],
+                    [25, -100], [30, -110], [40, -100]
+                ],
+                // 南美洲
+                [
+                    [10, -70], [5, -80], [-10, -85], [-20, -75], [-30, -65],
+                    [-40, -60], [-50, -70], [-40, -80], [-30, -80], [-20, -75],
+                    [-10, -65], [0, -60], [10, -70]
+                ],
+                // 欧洲
+                [
+                    [50, 0], [60, 10], [70, 20], [65, 30], [60, 25],
+                    [55, 20], [50, 15], [45, 10], [50, 0]
+                ],
+                // 非洲
+                [
+                    [10, 20], [5, 10], [0, 0], [-10, -10], [-20, 0],
+                    [-30, 10], [-25, 20], [-20, 30], [-10, 35], [0, 30],
+                    [10, 25], [15, 20], [10, 20]
+                ],
+                // 亚洲
+                [
+                    [30, 60], [40, 80], [50, 100], [60, 120], [70, 140],
+                    [65, 160], [60, 180], [50, 170], [40, 150], [30, 130],
+                    [20, 110], [30, 90], [40, 70], [30, 60]
+                ],
+                // 澳大利亚
+                [
+                    [-10, 130], [-20, 120], [-30, 115], [-35, 120], [-30, 130],
+                    [-25, 140], [-20, 135], [-15, 130], [-10, 130]
+                ],
+                // 南极洲
+                [
+                    [-60, 0], [-70, 45], [-80, 90], [-75, 135], [-70, 180],
+                    [-75, -135], [-80, -90], [-70, -45], [-60, 0]
+                ]
+            ];
+            
+            // 绘制每个大陆
+            continents.forEach(continent => {
+                ctx.beginPath();
+                
+                for (let i = 0; i < continent.length; i++) {
+                    const [lat, lng] = continent[i];
+                    const latRad = lat * Math.PI / 180;
+                    const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                    
+                    const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                    const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                             earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            });
+        }
+
+        // 绘制晨昏线
+        function drawTerminator() {
+            // 计算晨昏线角度（基于太阳直射点和当前时间）
+            const timeOffset = (dayTime - 12) * Math.PI / 12; // 时间偏移
+            const terminatorAngle = Math.PI / 2 + timeOffset;
+            
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.lineWidth = 2;
+            
+            // 绘制晨昏线
+            ctx.beginPath();
+            for (let lat = -90; lat <= 90; lat += 1) {
+                const latRad = lat * Math.PI / 180;
+                const lngRad = terminatorAngle + rotation;
+                
+                const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                         earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                
+                if (lat === -90) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+            
+            // 绘制黑夜区域
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            
+            // 绘制半圆表示黑夜
+            for (let angle = 0; angle <= Math.PI * 2; angle += 0.01) {
+                const x = earthRadius * Math.cos(angle + terminatorAngle + rotation);
+                const y = earthRadius * Math.sin(angle + terminatorAngle + rotation) * Math.cos(tilt);
+                
+                if (angle === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 绘制太阳直射点
+        function drawSunPosition() {
+            // 计算太阳直射点位置
+            const latRad = sunAngle;
+            const lngRad = rotation - Math.PI/2; // 假设在0度经线上
+            
+            const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+            const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                     earthRadius * Math.sin(latRad) * Math.sin(tilt);
+            
+            // 绘制太阳直射点
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制太阳光线
+            ctx.strokeStyle = 'rgba(255, 255, 0, 0.5)';
+            ctx.lineWidth = 1;
+            
+            for (let i = 0; i < 8; i++) {
+                const angle = i * Math.PI / 4;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + Math.cos(angle) * 20, y + Math.sin(angle) * 20);
+                ctx.stroke();
+            }
+            
+            // 标注太阳直射点
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            let label = '';
+            switch (currentSeason) {
+                case 'spring':
+                    label = '赤道';
+                    break;
+                case 'summer':
+                    label = '北回归线';
+                    break;
+                case 'autumn':
+                    label = '赤道';
+                    break;
+                case 'winter':
+                    label = '南回归线';
+                    break;
+            }
+            
+            ctx.fillText(`太阳直射${label}`, x, y - 20);
+        }
+
+        // 绘制温度分布图层
+        function drawTemperatureLayer() {
+            // 使用颜色渐变表示温度分布
+            const gradient = ctx.createRadialGradient(
+                0, 0, 0,
+                0, 0, earthRadius
+            );
+            
+            // 根据纬度设置温度颜色
+            for (let i = 0; i <= 1; i += 0.1) {
+                const lat = (i - 0.5) * 180; // -90到90度
+                let color;
+                
+                if (lat > 60 || lat < -60) {
+                    // 极地：冷色
+                    color = '#3b82f6';
+                } else if (lat > 30 || lat < -30) {
+                    // 温带：中色
+                    color = '#60a5fa';
+                } else if (lat > 10 || lat < -10) {
+                    // 亚热带：暖色
+                    color = '#f59e0b';
+                } else {
+                    // 热带：最热
+                    color = '#ef4444';
+                }
+                
+                gradient.addColorStop(i, color);
+            }
+            
+            // 覆盖地球表面
+            ctx.beginPath();
+            ctx.arc(0, 0, earthRadius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // 添加温度图例
+            drawTemperatureLegend();
+        }
+
+        // 绘制温度图例
+        function drawTemperatureLegend() {
+            const legendWidth = 150;
+            const legendHeight = 20;
+            const legendX = -earthRadius - 50;
+            const legendY = -earthRadius;
+            
+            // 绘制渐变条
+            const gradient = ctx.createLinearGradient(legendX, legendY, legendX + legendWidth, legendY);
+            gradient.addColorStop(0, '#3b82f6'); // 冷
+            gradient.addColorStop(0.5, '#60a5fa'); // 中
+            gradient.addColorStop(1, '#ef4444'); // 热
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(legendX, legendY, legendWidth, legendHeight);
+            
+            // 绘制边框
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(legendX, legendY, legendWidth, legendHeight);
+            
+            // 标注温度范围
+            ctx.fillStyle = 'white';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('-40°C', legendX + 20, legendY + legendHeight + 15);
+            ctx.fillText('0°C', legendX + legendWidth/2, legendY + legendHeight + 15);
+            ctx.fillText('40°C', legendX + legendWidth - 20, legendY + legendHeight + 15);
+            
+            // 标题
+            ctx.font = '12px Arial';
+            ctx.fillText('温度分布', legendX + legendWidth/2, legendY - 10);
+        }
+
+        // 绘制气压分布图层
+        function drawPressureLayer() {
+            // 绘制等压线
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.lineWidth = 1;
+            
+            // 绘制多条等压线
+            for (let pressure = 980; pressure <= 1040; pressure += 10) {
+                ctx.beginPath();
+                
+                // 模拟等压线分布（简化模型）
+                for (let lng = 0; lng <= 360; lng += 1) {
+                    const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                    
+                    // 根据纬度和季节模拟气压变化
+                    for (let lat = -90; lat <= 90; lat += 0.5) {
+                        const latRad = lat * Math.PI / 180;
+                        
+                        // 简化的气压模型
+                        let basePressure;
+                        if (Math.abs(lat) < 10) {
+                            basePressure = 1010 - 10 * Math.cos(latRad); // 赤道低压
+                        } else if (Math.abs(lat) < 30) {
+                            basePressure = 1010 + 5 * Math.cos(latRad);
+                        } else if (Math.abs(lat) < 40) {
+                            basePressure = 1020 - 10 * Math.cos(latRad); // 副热带高压
+                        } else if (Math.abs(lat) < 60) {
+                            basePressure = 1000 + 5 * Math.cos(latRad); // 副极地低压
+                        } else {
+                            basePressure = 1025 - 5 * Math.cos(latRad); // 极地高压
+                        }
+                        
+                        // 季节调整
+                        const seasonalAdjustment = Math.sin(sunAngle) * Math.sin(latRad) * 5;
+                        const currentPressure = basePressure + seasonalAdjustment;
+                        
+                        // 绘制等压线
+                        if (Math.abs(currentPressure - pressure) < 1) {
+                            const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                            const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                                     earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                            
+                            if (lng === 0) {
+                                ctx.moveTo(x, y);
+                            } else {
+                                ctx.lineTo(x, y);
+                            }
+                            
+                            break;
+                        }
+                    }
+                }
+                
+                ctx.stroke();
+                
+                // 标注气压值
+                if (pressure % 20 === 0) {
+                    ctx.fillStyle = 'white';
+                    ctx.font = '10px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    // 找到合适的位置标注
+                    const latRad = 0; // 在赤道上标注
+                    const lngRad = rotation;
+                    const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                    const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                             earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                    
+                    ctx.fillText(`${pressure}hPa`, x, y);
+                }
+            }
+            
+            // 添加气压图例
+            drawPressureLegend();
+        }
+
+        // 绘制气压图例
+        function drawPressureLegend() {
+            const legendWidth = 150;
+            const legendHeight = 60;
+            const legendX = -earthRadius - 50;
+            const legendY = -earthRadius;
+            
+            // 绘制背景
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(legendX, legendY, legendWidth, legendHeight);
+            
+            // 绘制边框
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(legendX, legendY, legendWidth, legendHeight);
+            
+            // 绘制气压带说明
+            ctx.fillStyle = 'white';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            
+            ctx.fillText('气压带分布：', legendX + 5, legendY + 15);
+            ctx.fillText('• 赤道低压带 (~1000hPa)', legendX + 10, legendY + 30);
+            ctx.fillText('• 副热带高压带 (~1020hPa)', legendX + 10, legendY + 45);
+            ctx.fillText('• 极地高压带 (~1025hPa)', legendX + 10, legendY + 60);
+        }
+
+        // 绘制光照图层
+        function drawSunlightLayer() {
+            // 计算太阳方向
+            const sunDirection = new Vector2(
+                Math.cos(sunAngle) * Math.cos(rotation),
+                Math.sin(sunAngle) * Math.sin(rotation) * Math.cos(tilt) + Math.sin(sunAngle) * Math.sin(tilt)
+            );
+            sunDirection.normalize();
+            
+            // 绘制光照效果
+            for (let angle = 0; angle <= Math.PI * 2; angle += 0.1) {
+                const x = earthRadius * Math.cos(angle);
+                const y = earthRadius * Math.sin(angle) * Math.cos(tilt);
+                
+                // 计算该点与太阳方向的夹角
+                const pointDirection = new Vector2(x, y);
+                pointDirection.normalize();
+                const dotProduct = pointDirection.dot(sunDirection);
+                
+                // 根据夹角设置光照强度
+                const intensity = Math.max(0, dotProduct);
+                const color = `rgba(255, 255, 255, ${intensity * 0.5})`;
+                
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // 绘制太阳位置
+            const sunX = sunDirection.x * earthRadius * 1.5;
+            const sunY = sunDirection.y * earthRadius * 1.5;
+            
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制阳光射线
+            ctx.strokeStyle = 'rgba(255, 255, 0, 0.5)';
+            ctx.lineWidth = 2;
+            
+            for (let i = 0; i < 8; i++) {
+                const rayAngle = i * Math.PI / 4;
+                ctx.beginPath();
+                ctx.moveTo(sunX, sunY);
+                ctx.lineTo(sunX + Math.cos(rayAngle) * 50, sunY + Math.sin(rayAngle) * 50);
+                ctx.stroke();
+            }
+            
+            // 添加光照图例
+            drawSunlightLegend();
+        }
+
+        // 绘制光照图例
+        function drawSunlightLegend() {
+            const legendWidth = 150;
+            const legendHeight = 40;
+            const legendX = -earthRadius - 50;
+            const legendY = -earthRadius;
+            
+            // 绘制背景
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(legendX, legendY, legendWidth, legendHeight);
+            
+            // 绘制边框
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(legendX, legendY, legendWidth, legendHeight);
+            
+            // 绘制光照说明
+            ctx.fillStyle = 'white';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            ctx.fillText('光照强度分布', legendX + legendWidth/2, legendY + 15);
+            ctx.fillText(`当前时间: ${Math.floor(dayTime)}:00`, legendX + legendWidth/2, legendY + 30);
+        }
+
+        // 绘制经纬度坐标
+        function drawCoordinates() {
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            ctx.fillText(`纬度: ${mouseLat}°, 经度: ${mouseLng}°`, 0, earthRadius + 30);
+            ctx.fillText(`当前视图: ${hemisphere === 'north' ? '北半球' : '南半球'}`, 0, earthRadius + 50);
+        }
+
+        // 初始化环流粒子
+        function initCirculationParticles() {
+            circulationParticles = [];
+            
+            // 根据当前环流模式创建不同的粒子
+            switch (currentMode) {
+                case 'single':
+                    // 单圈环流：赤道上升，极地下沉
+                    createCirculationParticles(0, 30, 100, '#ff4444', 'up'); // 赤道上升气流
+                    createCirculationParticles(90, 10, 50, '#3b82f6', 'down'); // 北极下沉气流
+                    createCirculationParticles(-90, 10, 50, '#3b82f6', 'down'); // 南极下沉气流
+                    break;
+                    
+                case 'three':
+                    // 三圈环流
+                    // 哈德利环流（0°-30°）
+                    createCirculationParticles(0, 30, 100, '#ff4444', 'up'); // 赤道上升气流
+                    createCirculationParticles(30, 15, 80, '#3b82f6', 'down'); // 副热带下沉气流
+                    createCirculationParticles(-30, 15, 80, '#3b82f6', 'down'); // 南半球副热带下沉气流
+                    
+                    // 费雷尔环流（30°-60°）
+                    createCirculationParticles(60, 15, 60, '#10b981', 'up'); // 副极地上升气流
+                    createCirculationParticles(-60, 15, 60, '#10b981', 'up'); // 南半球副极地上升气流
+                    
+                    // 极地环流（60°-90°）
+                    createCirculationParticles(90, 10, 40, '#8b5cf6', 'down'); // 极地下沉气流
+                    createCirculationParticles(-90, 10, 40, '#8b5cf6', 'down'); // 南半球极地下沉气流
+                    break;
+                    
+                case 'seasonal':
+                    // 季节变化模式，根据季节调整粒子位置
+                    const seasonalOffset = sunAngle * 180 / Math.PI; // 季节偏移量
+                    
+                    // 赤道上升气流（随季节移动）
+                    createCirculationParticles(seasonalOffset, 30, 100, '#ff4444', 'up');
+                    
+                    // 副热带下沉气流（随季节移动）
+                    createCirculationParticles(30 + seasonalOffset * 0.5, 15, 80, '#3b82f6', 'down');
+                    createCirculationParticles(-30 + seasonalOffset * 0.5, 15, 80, '#3b82f6', 'down');
+                    
+                    // 副极地上升气流（随季节移动）
+                    createCirculationParticles(60 + seasonalOffset * 0.3, 15, 60, '#10b981', 'up');
+                    createCirculationParticles(-60 + seasonalOffset * 0.3, 15, 60, '#10b981', 'up');
+                    
+                    // 极地下沉气流
+                    createCirculationParticles(90, 10, 40, '#8b5cf6', 'down');
+                    createCirculationParticles(-90, 10, 40, '#8b5cf6', 'down');
+                    break;
+            }
+        }
+        
+        // 创建环流粒子
+        function createCirculationParticles(lat, latRange, count, color, type) {
+            for (let i = 0; i < count; i++) {
+                const particleLat = lat + (Math.random() - 0.5) * latRange;
+                const particleLng = Math.random() * 360 - 180;
+                
+                circulationParticles.push({
+                    lat: particleLat,
+                    lng: particleLng,
+                    color: color,
+                    type: type, // 'up', 'down', 'horizontal'
+                    speed: 0.5 + Math.random() * 0.5,
+                    phase: Math.random() * Math.PI * 2,
+                    size: 1 + Math.random() * 2
+                });
+            }
+        }
+        
+        // 初始化气压带和风带
+        function initPressureAndWindBelts() {
+            pressureBelts = [
+                { lat: 0, type: 'low', name: '赤道低压带', color: '#ff4444' },
+                { lat: 30, type: 'high', name: '副高', color: '#3b82f6' },
+                { lat: -30, type: 'high', name: '副高', color: '#3b82f6' },
+                { lat: 60, type: 'low', name: '副极地低压带', color: '#ff4444' },
+                { lat: -60, type: 'low', name: '副极地低压带', color: '#ff4444' },
+                { lat: 90, type: 'high', name: '极地高压带', color: '#3b82f6' },
+                { lat: -90, type: 'high', name: '极地高压带', color: '#3b82f6' }
+            ];
+            
+            windBelts = [
+                { lat: 15, direction: 'east', name: '东北信风带', color: '#facc15' },
+                { lat: -15, direction: 'east', name: '东南信风带', color: '#facc15' },
+                { lat: 45, direction: 'west', name: '西风带', color: '#60a5fa' },
+                { lat: -45, direction: 'west', name: '西风带', color: '#60a5fa' },
+                { lat: 75, direction: 'east', name: '极地东风带', color: '#fb7185' },
+                { lat: -75, direction: 'east', name: '极地东风带', color: '#fb7185' }
+            ];
+        }
+        
+        // 更新环流粒子位置
+        function updateCirculationParticles() {
+            const seasonalOffset = sunAngle * 180 / Math.PI; // 季节偏移量
+            
+            circulationParticles.forEach(particle => {
+                switch (particle.type) {
+                    case 'up':
+                        // 上升气流：垂直向上运动
+                        particle.lat += Math.sin(animationTime + particle.phase) * 0.1 * particle.speed;
+                        particle.lng += Math.cos(animationTime + particle.phase) * 0.2 * particle.speed;
+                        break;
+                        
+                    case 'down':
+                        // 下沉气流：垂直向下运动
+                        particle.lat -= Math.sin(animationTime + particle.phase) * 0.1 * particle.speed;
+                        particle.lng += Math.cos(animationTime + particle.phase) * 0.2 * particle.speed;
+                        break;
+                        
+                    case 'horizontal':
+                        // 水平气流：东西方向运动
+                        particle.lng += particle.speed * 0.5;
+                        break;
+                }
+                
+                // 保持经度在0-360范围内
+                particle.lng = particle.lng % 360;
+                if (particle.lng < 0) particle.lng += 360;
+                
+                // 保持纬度在-90到90范围内
+                if (particle.lat > 90) particle.lat = 90 - (particle.lat - 90);
+                if (particle.lat < -90) particle.lat = -90 - (particle.lat + 90);
+            });
+        }
+        
+        // 绘制环流动画
+        function drawCirculation() {
+            const seasonalOffset = sunAngle * 180 / Math.PI; // 季节偏移量
+            
+            // 绘制气压带
+            drawPressureBelts(seasonalOffset);
+            
+            // 绘制风带
+            drawWindBelts(seasonalOffset);
+            
+            // 绘制三圈环流
+            drawCirculationCells(seasonalOffset);
+            
+            // 绘制环流粒子
+            drawCirculationParticles();
+        }
+        
+        // 绘制气压带
+        function drawPressureBelts(seasonalOffset) {
+            ctx.lineWidth = 4;
+            
+            pressureBelts.forEach(belt => {
+                const adjustedLat = belt.lat + seasonalOffset * (Math.abs(belt.lat) < 60 ? 0.5 : 0.2);
+                
+                ctx.strokeStyle = belt.color;
+                ctx.beginPath();
+                
+                for (let lng = 0; lng <= 360; lng += 1) {
+                    const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                    const latRad = adjustedLat * Math.PI / 180;
+                    
+                    const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                    const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                             earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                    
+                    if (lng === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                
+                ctx.closePath();
+                ctx.stroke();
+                
+                // 标注气压带名称
+                if (Math.abs(adjustedLat) < 85) {
+                    const labelLng = 90 + rotation * 180 / Math.PI;
+                    const labelLngRad = (labelLng - 90) * Math.PI / 180 + rotation;
+                    const labelLatRad = adjustedLat * Math.PI / 180;
+                    
+                    const labelX = earthRadius * Math.cos(labelLatRad) * Math.cos(labelLngRad);
+                    const labelY = earthRadius * Math.cos(labelLatRad) * Math.sin(labelLngRad) * Math.cos(tilt) + 
+                                  earthRadius * Math.sin(labelLatRad) * Math.sin(tilt);
+                    
+                    ctx.fillStyle = belt.color;
+                    ctx.font = '12px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(belt.name, labelX, labelY - 15);
+                }
+            });
+        }
+        
+        // 绘制风带
+        function drawWindBelts(seasonalOffset) {
+            ctx.lineWidth = 2;
+            
+            windBelts.forEach(belt => {
+                const adjustedLat = belt.lat + seasonalOffset * (Math.abs(belt.lat) < 60 ? 0.5 : 0.2);
+                
+                ctx.strokeStyle = belt.color;
+                
+                // 绘制多个风向箭头
+                for (let lng = 0; lng < 360; lng += 45) {
+                    const arrowCount = 3;
+                    for (let i = 0; i < arrowCount; i++) {
+                        const arrowLng = lng + i * 15;
+                        const lngRad = (arrowLng - 90) * Math.PI / 180 + rotation;
+                        const latRad = adjustedLat * Math.PI / 180;
+                        
+                        const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                        const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                                 earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                        
+                        // 绘制风向箭头
+                        drawWindArrow(x, y, belt.direction, belt.color);
+                    }
+                }
+            });
+        }
+        
+        // 绘制风向箭头
+        function drawWindArrow(x, y, direction, color) {
+            const arrowSize = 8;
+            const arrowAngle = direction === 'east' ? 0 : Math.PI;
+            
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(arrowAngle);
+            
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(arrowSize, 0);
+            ctx.lineTo(-arrowSize/2, -arrowSize/2);
+            ctx.lineTo(-arrowSize/2, arrowSize/2);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // 绘制三圈环流
+        function drawCirculationCells(seasonalOffset) {
+            ctx.lineWidth = 2;
+            
+            // 北半球三圈环流
+            drawCirculationCell(0 + seasonalOffset * 0.5, 30 + seasonalOffset * 0.5, '#ff4444', '#3b82f6'); // 哈德利环流
+            drawCirculationCell(30 + seasonalOffset * 0.5, 60 + seasonalOffset * 0.3, '#3b82f6', '#10b981'); // 费雷尔环流
+            drawCirculationCell(60 + seasonalOffset * 0.3, 90, '#10b981', '#8b5cf6'); // 极地环流
+            
+            // 南半球三圈环流
+            drawCirculationCell(0 + seasonalOffset * 0.5, -30 + seasonalOffset * 0.5, '#ff4444', '#3b82f6'); // 哈德利环流
+            drawCirculationCell(-30 + seasonalOffset * 0.5, -60 + seasonalOffset * 0.3, '#3b82f6', '#10b981'); // 费雷尔环流
+            drawCirculationCell(-60 + seasonalOffset * 0.3, -90, '#10b981', '#8b5cf6'); // 极地环流
+        }
+        
+        // 绘制单个环流圈
+        function drawCirculationCell(lat1, lat2, color1, color2) {
+            const latRange = Math.abs(lat2 - lat1);
+            const centerLat = (lat1 + lat2) / 2;
+            
+            // 绘制环流圈的流线
+            for (let lng = 0; lng < 360; lng += 30) {
+                const lngRad = (lng - 90) * Math.PI / 180 + rotation;
+                
+                // 绘制上升/下沉气流
+                ctx.strokeStyle = lat1 < lat2 ? color1 : color2;
+                ctx.beginPath();
+                
+                for (let lat = Math.min(lat1, lat2); lat <= Math.max(lat1, lat2); lat += 1) {
+                    const latRad = lat * Math.PI / 180;
+                    const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                    const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                             earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                    
+                    if (lat === Math.min(lat1, lat2)) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                
+                ctx.stroke();
+                
+                // 绘制水平气流
+                ctx.strokeStyle = lat1 < lat2 ? color2 : color1;
+                ctx.beginPath();
+                
+                for (let offsetLng = 0; offsetLng <= 30; offsetLng += 1) {
+                    const currentLng = (lng + offsetLng) % 360;
+                    const currentLngRad = (currentLng - 90) * Math.PI / 180 + rotation;
+                    const latRad = centerLat * Math.PI / 180;
+                    
+                    const x = earthRadius * Math.cos(latRad) * Math.cos(currentLngRad);
+                    const y = earthRadius * Math.cos(latRad) * Math.sin(currentLngRad) * Math.cos(tilt) + 
+                             earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                    
+                    if (offsetLng === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                
+                ctx.stroke();
+            }
+        }
+        
+        // 绘制环流粒子
+        function drawCirculationParticles() {
+            circulationParticles.forEach(particle => {
+                const lngRad = (particle.lng - 90) * Math.PI / 180 + rotation;
+                const latRad = particle.lat * Math.PI / 180;
+                
+                const x = earthRadius * Math.cos(latRad) * Math.cos(lngRad);
+                const y = earthRadius * Math.cos(latRad) * Math.sin(lngRad) * Math.cos(tilt) + 
+                         earthRadius * Math.sin(latRad) * Math.sin(tilt);
+                
+                // 绘制粒子
+                ctx.fillStyle = particle.color;
+                ctx.beginPath();
+                ctx.arc(x, y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 为上升和下沉气流添加动画效果
+                if (particle.type === 'up' || particle.type === 'down') {
+                    const alpha = 0.5 + 0.5 * Math.sin(animationTime * 2 + particle.phase);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(x, y, particle.size * 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+        
+        // 简单的2D向量类
+        class Vector2 {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+            }
+            
+            normalize() {
+                const length = Math.sqrt(this.x * this.x + this.y * this.y);
+                if (length > 0) {
+                    this.x /= length;
+                    this.y /= length;
+                }
+                return this;
+            }
+            
+            dot(v) {
+                return this.x * v.x + this.y * v.y;
+            }
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

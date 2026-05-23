@@ -124,7 +124,6 @@ def solve_image():
     temp_path = os.path.join(UPLOAD_FOLDER, f"vision_{uuid.uuid4()}.{ext}")
     file.save(temp_path)
 
-    # 嗅探文件真实的 Magic Number，拦截伪装后缀的恶意文件
     kind = filetype.guess(temp_path)
     if kind is None or kind.extension not in ALLOWED_IMAGE_EXTS:
         os.remove(temp_path)

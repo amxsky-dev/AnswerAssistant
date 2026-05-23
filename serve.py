@@ -43,9 +43,7 @@ logging.getLogger().addHandler(error_handler)
 
 def create_server_app():
     """创建并初始化 Flask 应用"""
-    from app import create_app, db
-    from app.models import QuestionBank
-    from app.services.nlp_service import nlp_engine
+    from app import create_app
 
     app = create_app()
 
@@ -76,7 +74,7 @@ class CacheControlMiddleware:
                 # 移除原有的 Cache-Control (如果有)
                 headers = [(k, v) for k, v in headers if k.lower() != 'cache-control']
                 # 添加新的强缓存
-                headers.append(('Cache-Control', 'public, max-age=3600'))
+                headers.append(('Cache-Control', 'public, max-age=7200'))
             return start_response(status, headers, exc_info)
 
         return self.app(environ, custom_start_response)

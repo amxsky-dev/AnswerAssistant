@@ -14,9 +14,7 @@ instance/
 .pytest_cache/
 # IDE/编辑器配置
 .idea/
-.vscode/
 # 自定义缓存/配置
-.agent/
 .lingma/
 # 数据目录（任意位置的 data 文件夹）
 **/data/

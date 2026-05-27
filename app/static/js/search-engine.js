@@ -276,7 +276,6 @@ const SearchEngine = {
 
             if (result.success) {
                 document.getElementById('rawText').value = result.full_text;
-                setTimeout(() => this.processAndSolve(), 800);
             } else {
                 alert("文档解析失败: " + result.message);
             }

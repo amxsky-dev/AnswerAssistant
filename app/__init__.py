@@ -1,5 +1,6 @@
 # app/__init__.py
 from flask import Flask, render_template, jsonify, request, redirect, url_for
+from flask_minify import Minify
 from app.config import Config
 from app.extensions import db, login_manager, mail
 
@@ -10,8 +11,21 @@ def create_app(config_class=Config):
 
     # 2. 加载配置
     app.config.from_object(config_class)
-    # 静态资源长缓存2小时
-    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 7200
+    # 静态资源长缓存3天
+    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 259200
+    
+    # 启用 HTML 压缩
+    Minify(app=app, html=True, js=False, cssless=False)
+
+    @app.context_processor
+    def inject_asset_url():
+        def asset_url(filename):
+            # In production (debug=False), load from dist directory
+            if not app.debug:
+                if filename.startswith('js/') or filename.startswith('css/'):
+                    return url_for('static', filename=f'dist/{filename}')
+            return url_for('static', filename=filename)
+        return dict(asset_url=asset_url)
 
     # 静态文件自动版本化：url_for('static', ...) → /static/css/style.css?v=修改时间戳
     import os as _os

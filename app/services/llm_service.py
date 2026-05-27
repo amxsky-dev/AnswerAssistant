@@ -6,9 +6,7 @@ import time
 from dashscope import MultiModalConversation
 from openai import OpenAI
 
-# 配置 API Key
 DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY")
-# dashscope SDK 需要设置 api_key
 import dashscope
 dashscope.api_key = DASHSCOPE_API_KEY
 
@@ -19,12 +17,8 @@ client = OpenAI(
 )
 
 def _extract_json_string(text):
-    """
-    强制从大模型输出的文本中提取合法的 JSON 字符串，
-    处理可能携带的 Markdown 代码块或前后废话。
-    """
+
     text = text.strip()
-    # 尝试匹配最外层的花括号或方括号
     start_obj = text.find('{')
     end_obj = text.rfind('}')
     start_arr = text.find('[')
@@ -38,7 +32,7 @@ def _extract_json_string(text):
     elif len_arr > 0:
         return text[start_arr:end_arr+1]
         
-    return text # 如果都没找到，返回原样交给 json.loads 去报错
+    return text 
 
 def _call_qwen_json(prompt, system_role="你是一个严谨的助手，只输出 JSON。", model="qwen3.6-flash", max_retries=2):
     """
@@ -62,7 +56,7 @@ def _call_qwen_json(prompt, system_role="你是一个严谨的助手，只输出
         except Exception as e:
             logging.warning(f"LLM Call Error (Attempt {attempt + 1}/{max_retries + 1}): {e}")
             if attempt < max_retries:
-                time.sleep(2 ** attempt) # 1s, 2s 避让
+                time.sleep(2 ** attempt) 
             else:
                 logging.error(f"LLM Call Failed after {max_retries + 1} attempts.")
                 return {} 
@@ -91,7 +85,7 @@ def call_llm(question, options=None, is_doc=False):
     return _call_qwen_json(prompt, system_role="解题专家")
 
 def solve_with_vision(image_path):
-    """视觉搜题：支持重试与JSON净化"""
+    """视觉搜题"""
     max_retries = 2
     image_uri = f"file://{os.path.abspath(image_path)}"
     prompt = """
@@ -112,7 +106,12 @@ def solve_with_vision(image_path):
     
     for attempt in range(max_retries + 1):
         try:
-            resp = MultiModalConversation.call(model='qwen3-vl-flash', messages=messages)
+            resp = MultiModalConversation.call(
+                model='qwen3.6-flash',
+                messages=messages,
+                temperature=0.1,
+                enable_thinking=False
+            )
             if resp.status_code == 200 and resp.output.choices:
                 content = resp.output.choices[0].message.content
                 raw_text = "".join([item.get('text', '') for item in content]) if isinstance(content, list) else str(content)
@@ -121,8 +120,11 @@ def solve_with_vision(image_path):
             else:
                 raise Exception(resp.message)
         except Exception as e:
-            logging.warning(f"Vision Error (Attempt {attempt + 1}/{max_retries + 1}): {e}")
-            if attempt < max_retries: time.sleep(1)
+            logging.warning(f"Vision Call Error (Attempt {attempt + 1}/{max_retries + 1}): {e}")
+            if attempt < max_retries:
+                time.sleep(2 ** attempt) # 1s, 2s 避让
+            else:
+                logging.error(f"Vision Call Failed after {max_retries + 1} attempts.")
     
     return {"answer": "识别失败", "reason": "图片解析服务暂不可用，请稍后重试", "category": "其他"}
 
@@ -162,8 +164,10 @@ def extract_text_from_image(image_path):
     for attempt in range(max_retries + 1):
         try:
             resp = MultiModalConversation.call(
-                model='qwen3-vl-flash',
-                messages=[{"role": "user", "content": [{"image": image_uri}, {"text": "OCR提取图片文字，保持段落，不要废话，直接输出文本。"}]}]
+                model='qwen3.6-flash',
+                messages=[{"role": "user", "content": [{"image": image_uri}, {"text": "提取图片文字，不要废话，不要修改文本。"}]}],
+                temperature=0.1,
+                enable_thinking=False
             )
             if resp.status_code == 200 and resp.output.choices:
                 content = resp.output.choices[0].message.content
@@ -172,8 +176,11 @@ def extract_text_from_image(image_path):
                 return str(content).strip()
             raise Exception(resp.message)
         except Exception as e:
-            logging.warning(f"OCR Error (Attempt {attempt + 1}/{max_retries + 1}): {e}")
-            if attempt < max_retries: time.sleep(1)
+            logging.warning(f"OCR Call Error (Attempt {attempt + 1}/{max_retries + 1}): {e}")
+            if attempt < max_retries:
+                time.sleep(2 ** attempt) # 1s, 2s 避让
+            else:
+                logging.error(f"OCR Call Failed after {max_retries + 1} attempts.")
             
     return ""
 
@@ -199,7 +206,7 @@ def generate_study_plan(profile_data):
 def generate_exam_questions(criteria):
     """自动出题"""
     prompt = f"""
-    根据要求生成微型测验题。
+    根据要求生成简单测验题。
     要求：{criteria.get('grade')}{criteria.get('subject')}, 考点{criteria.get('keypoint')}, {criteria.get('count')}道
     题型：{', '.join(criteria.get('types', ['单选题']))}
     

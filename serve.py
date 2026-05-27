@@ -6,14 +6,11 @@ from logging.handlers import RotatingFileHandler
 from waitress import serve
 from dotenv import load_dotenv
 
-# 加载 .env 环境变量文件
 load_dotenv()
 
-# === 访问日志配置 ===
 LOG_DIR = os.path.join(os.path.dirname(__file__), 'logs')
 os.makedirs(LOG_DIR, exist_ok=True)
 
-# 访问日志（按 5MB 轮转，保留 5 个备份）
 access_handler = RotatingFileHandler(
     os.path.join(LOG_DIR, 'access.log'),
     maxBytes=5 * 1024 * 1024,
@@ -27,7 +24,6 @@ access_logger = logging.getLogger('waitress')
 access_logger.addHandler(access_handler)
 access_logger.setLevel(logging.INFO)
 
-# 错误日志
 error_handler = RotatingFileHandler(
     os.path.join(LOG_DIR, 'error.log'),
     maxBytes=5 * 1024 * 1024,
@@ -47,11 +43,9 @@ def create_server_app():
 
     app = create_app()
 
-    # 注入访问日志中间件
     @app.after_request
     def log_request(response):
         from flask import request
-        # 记录日志
         access_logger.info(
             f'{request.remote_addr} - {request.method} {request.path} - {response.status_code}'
         )
@@ -74,7 +68,7 @@ class CacheControlMiddleware:
                 # 移除原有的 Cache-Control (如果有)
                 headers = [(k, v) for k, v in headers if k.lower() != 'cache-control']
                 # 添加新的强缓存
-                headers.append(('Cache-Control', 'public, max-age=7200'))
+                headers.append(('Cache-Control', 'public, max-age= 259200'))
             return start_response(status, headers, exc_info)
 
         return self.app(environ, custom_start_response)
@@ -86,10 +80,10 @@ if __name__ == '__main__':
         # 包装 WSGI 中间件
         app = CacheControlMiddleware(app)
         
-        print("🚀 ChoiceBot 服务器启动中 (Waitress, 8线程)...")
-        print("📡 地址: http://0.0.0.0:5000")
-        print("🌐 外网: https://amxsvip.site")
-        print(f"📝 日志: {LOG_DIR}")
+        print(" 服务器启动中 (Waitress, 8线程)...")
+        print(" 地址: http://0.0.0.0:5000")
+        print(" 外网: https://amxsvip.site")
+        print(f" 日志: {LOG_DIR}")
         
         serve(app, host='0.0.0.0', port=5000, threads=8)
     except KeyboardInterrupt:

@@ -17,9 +17,7 @@ def extract_core_numbers(text):
     """
     if not text:return []
     clean_text = nlp_engine.clean_prefix(text)
-        # 提取题目本身数字
     nums = re.findall(r'\d+(?:\.\d+)?', clean_text)
-    # 转换为 float，避免 "1" 和 "1.0" 因为字符串不匹配而导致误拦截
     return sorted([float(n) for n in nums])
 
 def _parse_options(raw_opts):
@@ -33,15 +31,12 @@ def _parse_options(raw_opts):
 
 def is_semantically_identical(str1, str2):
     """
-    字符级完全匹配校验 (辅助双重保障)
+    判断两个字符串是否等价
     """
     if not str1 or not str2:
         return False
-    # 移除空格和标点，只保留汉字、字母、数字
     s1 = re.sub(r'[^\u4e00-\u9fa5a-zA-Z0-9]', '', str1)
     s2 = re.sub(r'[^\u4e00-\u9fa5a-zA-Z0-9]', '', str2)
-
-    # 字符频次对比 (时间复杂度 O(N) 优于 sorted 的 O(N log N))
     return Counter(s1) == Counter(s2)
 
 def fast_db_lookup(question_text, std_query=None):
@@ -69,7 +64,7 @@ def fast_db_lookup(question_text, std_query=None):
             "answer": match.answer,
             "reason": match.reason,
             "options": parsed_opts,
-            "match_score": 1.0,  # 绝对置信度
+            "match_score": 1.0, 
             "match_type": "Database Exact"
         }
 
@@ -78,7 +73,6 @@ def fast_db_lookup(question_text, std_query=None):
 def solve_pipeline(question_text, options=None, user_id=None):
     print(f"正在处理题目: {question_text[:30]}...")
 
-    # --- 阶段零：前置防呆校验---
     是否有效, 拦截原因 = nlp_engine.validate_input(question_text)
     if not 是否有效:
         print(f" [无效题目] {拦截原因}")
@@ -91,15 +85,13 @@ def solve_pipeline(question_text, options=None, user_id=None):
 
     # --- 第一步：标准化预处理  ---
     std_q = nlp_engine.standardize_text(question_text)
-    #  阶段一：数据库极速精确匹配
+    #  阶段一：数据库精确匹配
     fast_result = fast_db_lookup(question_text, std_query=std_q)
     if fast_result:
-        # 命中即终止，跳过后续所有向量计算和 AI 调用
         return fast_result
     #  阶段二：向量语义搜索
-    print(f"🧹 标准化清洗: [{question_text}] -> [{std_q}]")
+    print(f" 标准化清洗: [{question_text}] -> [{std_q}]")
     # --- 第二步：尝试语义向量搜索 + 精确匹配 ---
-    # threshold 调低，匹配会更准
     best_match, vector_score = nlp_engine.search_best_match(question_text, threshold=0.80)
     print(f"--- 搜索调试1 ---")
     if best_match:
@@ -125,7 +117,6 @@ def solve_pipeline(question_text, options=None, user_id=None):
             if user_nums != match_nums:
                 print(f" 拦截误报：数字不匹配，转由 AI 解答")
             else:
-                # 只有数字匹配成功，才定义 match_type 并准备返回
                 is_flip = is_semantically_identical(question_text, best_match['question'])
                 if final_score >= 0.95 or is_flip:
                     match_type = "精确匹配"
@@ -142,21 +133,17 @@ def solve_pipeline(question_text, options=None, user_id=None):
         else:
             print(f"判定分不足 ({final_score:.4f} < 0.80)，放弃本地结果")
 
-    # --- 第三步：AI 兜底解题 ---
     print("正在调用 AI 实时解答...")
     try:
         ai_res = call_llm(question_text, options)
         ai_category = ai_res.get('category', '其他')
     except Exception as e:
         return {"answer": "出错", "reason": f"AI服务异常: {str(e)}", "source": "系统错误"}
-    # --- 第四步：存入数据库与索引 ---
     
     ai_answer = ai_res.get('answer', '略')
-    # 处理字典类型的答案
     if isinstance(ai_answer, dict):
         ai_answer = json.dumps(ai_answer, ensure_ascii=False)
         
-    # 调用封装好的入库函数
     save_question_to_db(
         question=question_text, 
         answer=ai_answer, 
@@ -166,7 +153,6 @@ def solve_pipeline(question_text, options=None, user_id=None):
         std_q_text=std_q
     )
     
-    # 存入历史记录 (这是 UserHistory, 区别于 QuestionBank)
     try:
         save_to_history(
             question_text,
@@ -180,7 +166,7 @@ def solve_pipeline(question_text, options=None, user_id=None):
     except Exception as e:
         print(f"历史记录保存失败: {e}")
     return {
-        "answer": ai_answer,  # 使用转化后的结果，保证接口返回类型一致
+        "answer": ai_answer,  
         "reason": ai_res.get('reason'),
         "category": ai_category,
         "source": f"AI {ai_res.get('type', '智能分析')}",
@@ -205,13 +191,11 @@ def save_question_to_db(question, answer, reason, options=None, category='其他
     供 solve_pipeline 和 formula_example_generation 共用
     """
     try:
-        # 0. 计算标准化指纹并过滤大范围
         if not std_q_text:
             std_q_text = nlp_engine.standardize_text(question)
             
         existings = QuestionBank.query.filter_by(std_q=std_q_text).all()
         if existings:
-            # 1. 精细化校验防误杀：因为 std_q 过滤了数字，所以"求1+1"和"求2+2"的 std_q 是一样的
             user_nums = extract_core_numbers(question)
             user_opts_str = json.dumps(options, ensure_ascii=False) if options else None
             
@@ -235,7 +219,6 @@ def save_question_to_db(question, answer, reason, options=None, category='其他
             answer = json.dumps(answer, ensure_ascii=False)
         opts_json = json.dumps(options, ensure_ascii=False) if options else None
 
-        # 2. 存入 SQL 数据库
         new_q = QuestionBank(
             question=question,
             std_q=std_q_text,
@@ -248,7 +231,7 @@ def save_question_to_db(question, answer, reason, options=None, category='其他
         db.session.add(new_q)
         db.session.commit()
         
-        # 3. 热更新显存索引
+        # 2. 热更新显存索引
         nlp_engine.add_to_index(
             question=question,
             embedding=vector, 

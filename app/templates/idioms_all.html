@@ -7,7 +7,8 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/idiom.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/idiom.css') }}">
+  <script src="{{ asset_url('js/security.js') }}"></script>
 </head>
 <body class="min-h-screen relative text-gray-800 pb-20">
     
@@ -22,7 +23,7 @@
         <div class="font-sans font-bold text-green-800 text-lg tracking-wider">
             📚 成语大全
         </div>
-        <div class="w-8"></div> <!-- 右侧占位保持居中 -->
+        <div class="w-8"></div> 
     </nav>
 
     <!-- 主体容器 -->
@@ -125,9 +126,9 @@
                         
                         <!-- 文本区 -->
                         <div class="flex-1 min-w-0">
-                            <div class="flex items-baseline gap-2 mb-1">
-                                <h3 class="text-xl font-bold text-gray-900 tracking-wide truncate">${idiom.word}</h3>
-                                <span class="text-sm text-gray-500 font-sans truncate">${idiom.pinyin}</span>
+                            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 mb-1">
+                                <h3 class="text-lg md:text-xl font-bold text-gray-900 tracking-wide whitespace-nowrap truncate">${idiom.word}</h3>
+                                <span class="text-xs md:text-sm text-gray-500 font-sans truncate">${idiom.pinyin}</span>
                             </div>
                             <p class="text-sm text-gray-500 truncate font-sans">${idiom.explanation || '暂无释义'}</p>
                         </div>

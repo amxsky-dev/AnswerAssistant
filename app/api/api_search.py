@@ -23,7 +23,7 @@ def allowed_file(filename, allowed_set):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in allowed_set
 
 # ----------------------------------------------------------------
-# 核心路由：语义搜索接口 (ML 矩阵架构)
+# 语义搜索接口 
 # ----------------------------------------------------------------
 
 def check_guest_limit():
@@ -117,7 +117,6 @@ def solve_image():
     if not allowed_file(file.filename, ALLOWED_IMAGE_EXTS):
         return jsonify({'success': False, 'message': '不支持的图片格式'}), 400
 
-    # 安全提取原文件的真实后缀，防止统统保存为 .jpg 导致图片库解析报错
     safe_filename = secure_filename(file.filename) or "unnamed.jpg"
     ext = safe_filename.lower().split('.')[-1]
     
@@ -153,14 +152,13 @@ def solve_image():
             ai_reason = ai_res.get('reason', '无解析')
             ai_category = ai_res.get('category', '其他')
 
-            # 入库 QuestionBank（去重+向量索引），与文本搜题一致
             qb_id = save_question_to_db(
                 question=question_text,
                 answer=ai_answer,
                 reason=ai_reason,
                 category=ai_category
             )
-            # 入库 UserHistory
+
             save_to_history(question_text, ai_answer, ai_reason, '图片搜题', ai_category, user_id=uid)
             db.session.commit()
 

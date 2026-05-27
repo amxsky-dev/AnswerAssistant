@@ -3,13 +3,13 @@
   
   使用方法:
   1. 在页面 <head> 中引入 CSS:
-     <link rel="stylesheet" href="{{ url_for('static', filename='css/gemini-search.css') }}">
+     <link rel="stylesheet" href="{{ asset_url('css/gemini-search.css') }}">
   
   2. 在需要的位置 include 此模板:
      {% include 'components/gemini_search.html' %}
   
   3. 在页面底部引入 JS (可选，如果需要交互逻辑):
-     <script src="{{ url_for('static', filename='js/gemini-search.js') }}"></script>
+     <script src="{{ asset_url('js/gemini-search.js') }}"></script>
      
   4. 自定义参数 (可选):
      {% set search_placeholder = "搜索公式..." %}

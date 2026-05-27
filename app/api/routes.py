@@ -29,8 +29,6 @@ def _get_owner():
 
 UPLOAD_FOLDER = os.path.join(os.getcwd(), 'instance', 'uploads')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
-# 安全配置：允许的文件后缀
 ALLOWED_IMAGE_EXTS = {'png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif','tiff','tif'}
 ALLOWED_DOC_EXTS = {'pdf', 'docx', 'txt'}
 
@@ -44,10 +42,9 @@ def handle_global_error(e):
     code = e.code if isinstance(e, HTTPException) else 500
     return jsonify({"success": False, "message": "服务器内部错误" if code == 500 else str(e)}), code
 
-# === 通用任务轮询端点 ===
 @api_bp.route('/task/<task_id>/status', methods=['GET'])
 def poll_task(task_id):
-    """查询异步任务状态，毫秒级响应，不占线程资源"""
+    """查询异步任务状态"""
     status_data = task_mgr.get_status(task_id, owner=_get_owner())
     if status_data.get("status") == "not_found":
         return jsonify(status_data), 404
@@ -76,10 +73,8 @@ def get_history_data():
 @api_bp.route('/history/<int:hid>/toggle', methods=['POST'])
 @login_required
 def toggle_history_status(hid):
-     #切换历史记录的错题(mistake)状态,添加or删除错题
     record = UserHistory.query.get_or_404(hid)
     
-    # 权限校验：只能修改自己的记录
     if record.user_id != current_user.id:
         return jsonify({"success": False, "message": "无权操作"}), 403
         
@@ -96,7 +91,7 @@ def upload_document():
     if not allowed_file(file.filename, ALLOWED_DOC_EXTS):
         return jsonify({"success": False, "message": "不支持的文件格式"}), 400
 
-    # 1. 使用 secure_filename 清洗文件名，防止路径穿越漏洞
+    # 1. 使用 secure_filename 清洗文件名
     safe_filename = secure_filename(file.filename) or "unnamed_document.tmp"
     
     temp_path = os.path.join(UPLOAD_FOLDER, f"temp_{uuid.uuid4()}_{safe_filename}")
@@ -210,7 +205,6 @@ def analyze_weakness_api():
     if not mistakes:
         return jsonify({"success": True, "weakness": "暂无错题数据"})
         
-    # 简化统计逻辑
     counts = {}
     for m in mistakes:
         c = m.category or "其他"
@@ -316,11 +310,11 @@ def search_poetry():
     if not keyword:
         return jsonify({"success": False, "message": "关键词为空"})
 
-    # 1. 查库 (Exact or Fuzzy 模糊匹配 Title、Author 或 Content)
+    # 1. 查库 ( 模糊匹配 Title、Author 或 Content)
     poetry = Poetry.query.filter(or_(Poetry.title == keyword, Poetry.author == keyword)).first()
     if not poetry:
         poetry = Poetry.query.filter(or_(Poetry.title.like(f"%{keyword}%"), Poetry.author.like(f"%{keyword}%"), Poetry.content.like(f"%{keyword}%"))).first()
-    # 2. 如果库里有诗且有赏析 → 同步返回（毫秒级，无需异步）
+    # 2. 如果库里有诗且有赏析 → 同步返回
     if poetry:
         analysis = PoetryAnalysis.query.filter_by(poetry_id=poetry.id).first()
         if analysis:
@@ -348,7 +342,7 @@ def search_poetry():
         if not isinstance(gen, dict) or 'error' in gen or not gen.get('title') or not gen.get('content'):
             return {"success": False, "message": "未找到相关诗词或解析失败"}
 
-        # 入库
+        
         _poetry_id = poetry_id
         _poetry_title = poetry_title
         _poetry_author = poetry_author
@@ -418,7 +412,7 @@ def import_poetry_analysis_api():
         
         translation = data.get('translation')
         appreciation = data.get('appreciation')
-        annotations = data.get('annotations') # Expected to be a list of dicts
+        annotations = data.get('annotations') 
 
         if not title or not author or not content:
             return jsonify({"success": False, "message": "标题、作者、原文内容为必填项！"})
@@ -468,7 +462,6 @@ def import_poetry_analysis_api():
 @api_bp.route('/formulas', methods=['GET'])
 def get_formulas():
     """获取公式列表（支持分页、筛选）"""
-    # 筛选参数
     grade = request.args.get('grade', '')
     category = request.args.get('category', '')
     keyword = request.args.get('keyword', '')
@@ -477,10 +470,8 @@ def get_formulas():
     
     query = Formula.query
     
-    # 学段筛选
     if grade:
         query = query.filter(Formula.grade.like(f"%{grade}%"))
-    # 学科筛选
     if category:
         query = query.filter(Formula.category == category)
     # 关键词搜索（名称模糊匹配）
@@ -515,8 +506,6 @@ def get_formula_detail(id):
     formula = Formula.query.get(id)
     if not formula:
         return jsonify({"success": False, "message": "公式不存在"}), 404
-    
-    # 返回完整数据（包含 grade）
     data = formula.to_dict()
     data['grade'] = formula.grade
     return jsonify({"success": True, "data": data})
@@ -561,11 +550,11 @@ def explain_formula():
     if not formula:
         return jsonify({"success": False, "message": "Formula not found"})
 
-    # explain 模式：本地有缓存则同步返回（毫秒级）
+    # explain 模式：本地有缓存则同步返回
     if mode == 'explain' and formula.explanation:
         return jsonify({"success": True, "data": formula.explanation, "source": "cache"})
 
-    # 在 WSGI 线程中提取上下文（涉及 ORM），后台线程只做纯计算
+   
     ctx = {
         "name": formula.name,
         "formula": formula.formula_text,
@@ -620,8 +609,6 @@ def get_random_words():
         
         # 3. 使用 ID 列表精确查找
         words = Vocabulary.query.filter(Vocabulary.id.in_(random_ids)).all()
-        
-        # 如果查询结果数量不足，可以考虑补充一些数据，但这里简化处理
 
         return jsonify({
             "success": True,
@@ -659,16 +646,13 @@ def get_random_idioms():
     try:
         count = request.args.get('count', 10, type=int)
 
-        # 1. 查出最大 ID
         max_id = db.session.query(func.max(Idiom.id)).scalar()
         if not max_id:
             return jsonify({"success": True, "data": []})
 
-        # 2. 生成随机 ID 列表
         import random
         random_ids = random.sample(range(1, max_id + 1), min(count, max_id))
         
-        # 3. 使用 ID 列表精确查找
         idioms = Idiom.query.filter(Idiom.id.in_(random_ids)).all()
         
         return jsonify({
@@ -716,7 +700,6 @@ def search_idioms():
         if not keyword:
             return jsonify({"success": True, "data": []})
             
-        # 移除关键词中的所有空格以便于拼音无缝搜索
         clean_keyword = keyword.replace(' ', '')
         
         idioms = Idiom.query.filter(
@@ -772,7 +755,7 @@ def validate_idiom_chain():
         # 3. 比对目标拼音
         if first_pinyin.lower() == target_pinyin.lower():
             data = idiom.to_dict()
-            data['last_pinyin'] = last_pinyin # 下拉提示
+            data['last_pinyin'] = last_pinyin 
             
             return jsonify({
                 "success": True,

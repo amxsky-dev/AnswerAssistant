@@ -145,7 +145,16 @@
             overflow: hidden;
             word-break: break-word;
         }
+        
+        @media (max-width: 768px) {
+            .navbar .container { flex-wrap: nowrap; }
+            .navbar-brand { font-size: 1.1rem; margin-right: 0; }
+            #recordCount { font-size: 0.75rem; }
+            .nav-back-text { display: none; }
+            .navbar .btn-sm { padding: 0.25rem 0.5rem; }
+        }
     </style>
+  <script src="{{ asset_url('js/security.js') }}"></script>
 </head>
 
 <body>
@@ -153,7 +162,7 @@
     <nav class="navbar nav-glass sticky-top mb-4">
         <div class="container">
             <a class="btn btn-outline-secondary btn-sm" href="/">
-                <i class="fas fa-arrow-left me-1"></i> 返回首页
+                <i class="fas fa-arrow-left me-0 me-md-1"></i><span class="nav-back-text"> 返回首页</span>
             </a>
             <span class="navbar-brand mb-0 h1 fw-bold text-dark">
                 <i class="fas fa-archive text-primary me-2"></i>智慧档案库
@@ -177,7 +186,7 @@
             </div>
         </div>
         {% else %}
-        <div class="text-center py-5 mt-5">
+        <div class="text-center py-4 py-md-5 mt-3 mt-md-5">
             <div class="mb-4">
                 <i class="fas fa-archive fa-4x text-secondary opacity-25"></i>
             </div>
@@ -197,7 +206,7 @@
                     <h5 class="modal-title fw-bold" id="modalTitle">题目详情</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body p-4" id="modalBody"></div>
+                <div class="modal-body p-3 p-md-4" id="modalBody"></div>
             </div>
         </div>
     </div>
@@ -338,7 +347,7 @@
 
                 return `
         <div class="col-md-6 col-lg-4">
-            <div class="card card-custom p-4 position-relative shadow-sm">
+            <div class="card card-custom p-3 p-md-4 position-relative shadow-sm">
                 <span class="category-tag">${item.category || '其他'}</span>
                 <div class="small text-muted mb-2"><i class="far fa-clock me-1"></i>${item.time}</div>
 

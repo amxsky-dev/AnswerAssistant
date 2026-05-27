@@ -350,7 +350,7 @@
                 min-width: auto;
             }
 
-            .earth-container {
+            .earth-panel {
                 height: 60vh;
                 min-height: 400px;
             }
@@ -359,11 +359,14 @@
         @media (max-width: 768px) {
             body {
                 overflow-y: auto;
+                height: auto;
+                min-height: 100vh;
             }
 
             .container {
                 padding: 0.5rem;
                 gap: 0.5rem;
+                height: auto;
             }
 
             .panel-content {
@@ -371,12 +374,27 @@
             }
 
             .control-buttons {
-                flex-direction: column;
+                flex-direction: row;
+                flex-wrap: wrap;
             }
 
             .btn {
-                width: 100%;
+                flex: 1 1 calc(50% - 0.5rem);
                 justify-content: center;
+                padding: 0.6rem 0.5rem;
+                font-size: 0.85rem;
+            }
+
+            .earth-panel {
+                height: 50vh;
+                min-height: 350px;
+                margin: 0.5rem 0;
+            }
+
+            .earth-controls {
+                width: 95%;
+                flex-wrap: wrap;
+                bottom: 0.5rem;
             }
         }
 
@@ -415,13 +433,19 @@
             background: var(--highlight-color);
         }
     </style>
+  <script src="{{ asset_url('js/security.js') }}"></script>
 </head>
 <body>
     <div class="container">
         <!-- 左侧控制面板 -->
         <div class="panel control-panel">
             <div class="panel-header">
-                <h2 class="panel-title">控制面板</h2>
+                <h2 class="panel-title flex items-center">
+                    <a href="/" style="color: white; text-decoration: none; margin-right: 10px; border: 1px solid rgba(255,255,255,0.3); padding: 4px 10px; border-radius: 6px; font-size: 0.9rem; background: rgba(255,255,255,0.1);">
+                        ← 返回
+                    </a>
+                    控制面板
+                </h2>
             </div>
             <div class="panel-content">
                 <div class="control-group">

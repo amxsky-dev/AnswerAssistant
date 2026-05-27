@@ -9,17 +9,25 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 	<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-	<link rel="preload" href="{{ url_for('static', filename='js/poll-helper.js') }}" as="script">
-	<link rel="preload" href="{{ url_for('static', filename='js/search-engine.js') }}" as="script">
-	<link rel="preload" href="{{ url_for('static', filename='js/app.js') }}" as="script">
-	<link rel="preload" href="{{ url_for('static', filename='css/style.css') }}" as="style">
+	<link rel="preload" href="{{ asset_url('js/poll-helper.js') }}" as="script">
+	<link rel="preload" href="{{ asset_url('js/search-engine.js') }}" as="script">
+	<link rel="preload" href="{{ asset_url('js/app.js') }}" as="script">
+	<link rel="preload" href="{{ asset_url('css/style.css') }}" as="style">
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+	<link rel="stylesheet" href="{{ asset_url('css/style.css') }}">
 	<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
-
+<script src="{{ asset_url('js/security.js') }}"></script>
+	<style>
+		@media (max-width: 768px) {
+			.responsive-card-margin { margin-top: 0 !important; }
+		}
+		@media (min-width: 769px) {
+			.responsive-card-margin { margin-top: -35px; }
+		}
+	</style>
 </head>
 
 <body>
@@ -28,7 +36,6 @@
 		<div class="bg-blob bg-blob-blue" style="bottom: -10%; right: -10%;"></div>
 	</div>
 	<div id="sakura-container"></div>
-	<!-- 顶部导航栏 -->
 	<div class="app-header-bar">
 		<!-- 用户状态组件 -->
 		<div class="user-status-container"> {% if current_user.is_authenticated %}
@@ -41,7 +48,7 @@
 			</form> {% else %} <a href="{{ url_for('auth.login') }}" class="btn-login-header"><i
 					class="fas fa-sign-in-alt me-1"></i> 登录</a> {% endif %}
 		</div>
-		<div class="clock-container">
+		<div class="clock-container d-none d-md-flex">
 			<span id="hour" class="clock-unit">00</span><span class="colon">:</span>
 			<span id="minute" class="clock-unit">00</span><span class="colon">:</span>
 			<span id="second" class="clock-unit">00</span>
@@ -54,7 +61,7 @@
 					<h1 class="redesign-header-title"> 智能答题助手 </h1>
 					<p class="redesign-header-subtitle"> 机器学习赋能 · 多模态融合学习引擎 </p>
 				</div>
-				<div class="card main-card p-5 mb-4 slide-in " style="margin-top: -35px;">
+				<div class="card main-card p-3 p-md-5 mb-4 slide-in responsive-card-margin">
 					<div class="mb-3 position-relative" style="margin-top: -15px; margin-bottom: 10px;">
 						<textarea id="rawText" class="form-control custom-textarea" rows="4"
 							placeholder="✨ 请在此输入题目文本，或粘贴题目内容..."></textarea>
@@ -69,21 +76,21 @@
 							<i class="fas fa-file-alt me-1"></i> 文档识别 </button>
 					</div>
 					<div class="row g-2 mb-3">
-						<div class="col-md-6">
+						<div class="col-12 col-md-6">
 							<div class="glow-btn-container" onclick="SearchEngine.processAndSolve()">
 								<div class="glow-btn-border"></div>
 								<button id="submitBtn" class="glow-btn-inner">
 									<i class="fas fa-search me-2"></i> 立即搜题 </button>
 							</div>
 						</div>
-						<div class="col-md-3">
+						<div class="col-6 col-md-3">
 							<input type="file" id="imageUpload" accept="image/*" style="display: none;"
 								onchange="SearchEngine.handleImageUpload()">
 							<button class="btn btn-modern btn-camera-outline w-100 h-100"
 								onclick="document.getElementById('imageUpload').click()">
 								<i class="fas fa-camera me-2"></i> 图片识别 </button>
 						</div>
-						<div class="col-md-3">
+						<div class="col-6 col-md-3">
 							<a href="/formulas" class="btn btn-modern btn-formula-gradient  w-100 h-100">
 								<i class="fas fa-graduation-cap me-2"></i> 公式手册 </a>
 						</div>
@@ -129,7 +136,6 @@
 				</div>
 				<div class="category-nav-container mb-4 slide-in" style="animation-delay: 0.1s;">
 					<div class="row row-cols-2 row-cols-md-6 g-3 position-relative">
-						<!-- Chinese -->
 						<div class="col position-relative subject-card">
 							<button class="nav-category-btn" type="button">
 								<div class="icon-box bg-danger-subtle text-danger">
@@ -156,7 +162,6 @@
 								</a>
 							</div>
 						</div>
-						<!-- Math -->
 						<div class="col position-relative subject-card">
 							<button class="nav-category-btn" type="button">
 								<div class="icon-box bg-primary-subtle text-primary">
@@ -173,13 +178,12 @@
 									<i class="fas fa-calculator text-primary"></i>
 									<span>计算器</span>
 								</a>
-								<a href="{{ url_for('page.function_page') }}" class="sub-func-btn-compact">
+								<!--<a href="{{ url_for('page.function_page') }}" class="sub-func-btn-compact">
 									<i class="fas fa-chart-line text-primary"></i>
 									<span>函数可视化</span>
-								</a>
+								</a>-->
 							</div>
 						</div>
-						<!-- English -->
 						<div class="col position-relative subject-card">
 							<button class="nav-category-btn" type="button">
 								<div class="icon-box bg-info-subtle text-info">
@@ -192,18 +196,17 @@
 									<i class="fas fa-spell-check text-info"></i>
 									<span>作文批改</span>
 								</a>
+								<a href="{{ url_for('page.word_match') }}" class="sub-func-btn-compact">
+									<i class="fas fa-gamepad text-info"></i>
+									<span>Word Game</span>
+								</a>
 								<a href="https://www.tingclass.net/zuowen/" target="_blank"
 									class="sub-func-btn-compact">
 									<i class="fas fa-globe text-info"></i>
 									<span>作文大全</span>
 								</a>
-								<a href="{{ url_for('page.word_match') }}" class="sub-func-btn-compact">
-									<i class="fas fa-gamepad text-info"></i>
-									<span>Word Game</span>
-								</a>
 							</div>
 						</div>
-						<!-- Academic Subjects -->
 						<div class="col position-relative subject-card">
 							<button class="nav-category-btn" type="button">
 								<div class="icon-box bg-warning-subtle text-warning">
@@ -222,17 +225,16 @@
 									<i class="fas fa-dna text-warning"></i>
 									<span>生物探索</span>
 								</a>
-								<a href="{{ url_for('page.Chemistry_page') }}" class="sub-func-btn-compact">
+								<!--<a href="{{ url_for('page.Chemistry_page') }}" class="sub-func-btn-compact">
 									<i class="fas fa-flask text-warning"></i>
 									<span>化学实验</span>
-								</a>
+								</a>-->
 								<a href="{{ url_for('page.Geography_page') }}" class="sub-func-btn-compact">
 									<i class="fas fa-globe text-warning"></i>
 									<span>地理模拟</span>
 								</a>
 							</div>
 						</div>
-						<!-- Tools -->
 						<div class="col position-relative subject-card">
 							<button class="nav-category-btn" type="button">
 								<div class="icon-box bg-secondary-subtle text-secondary">
@@ -254,13 +256,12 @@
 									<i class="fas fa-calendar-alt text-secondary"></i>
 									<span>学习计划</span>
 								</a>
-								<a href="https://www.kiddoworksheets.com/" target="_blank" class="sub-func-btn-compact">
+								<a href="https://kiddosheet.cn/" target="_blank" class="sub-func-btn-compact">
 									<i class="fas fa-print text-secondary"></i>
 									<span>练习本定制</span>
 								</a>
 							</div>
 						</div>
-						<!-- Mistake Notebook -->
 						<div class="col"> {% if current_user.is_authenticated %} <button class="nav-category-btn"
 								onclick="Notebook.refreshAll(); new bootstrap.Offcanvas(document.getElementById('notebookDrawer')).show();">
 								<div class="icon-box bg-purple-500/10 text-purple-600">
@@ -311,7 +312,7 @@
 			</div> {% endif %} <p class="text-center mt-4 text-muted small opacity-50">© 2026 Learning Assistant</p>
 		</div>
 	</div>
-	<div class="offcanvas offcanvas-start" tabindex="-1" id="notebookDrawer" style="width: 400px;">
+	<div class="offcanvas offcanvas-start" tabindex="-1" id="notebookDrawer" style="width: 400px; max-width: 100vw;">
 		<div class="offcanvas-header bg-danger text-white">
 			<h5 class="offcanvas-title fw-bold"><i class="fas fa-edit me-2"></i>我的错题库</h5>
 			<button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
@@ -324,11 +325,11 @@
 	</div>
 	</div>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-	<script src="{{ url_for('static', filename='js/ui-effects.js') }}"></script>
-	<script src="{{ url_for('static', filename='js/poll-helper.js') }}"></script>
-	<script src="{{ url_for('static', filename='js/search-engine.js') }}"></script>
-	<script src="{{ url_for('static', filename='js/notebook.js') }}"></script>
-	<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+	<script src="{{ asset_url('js/ui-effects.js') }}"></script>
+	<script src="{{ asset_url('js/poll-helper.js') }}"></script>
+	<script src="{{ asset_url('js/search-engine.js') }}"></script>
+	<script src="{{ asset_url('js/notebook.js') }}"></script>
+	<script src="{{ asset_url('js/app.js') }}"></script>
 	<script>
 		window.MathJax = {
 			tex: {

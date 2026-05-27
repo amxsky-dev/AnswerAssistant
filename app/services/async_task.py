@@ -9,7 +9,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 
 # 任务结果 TTL（秒），过期自动清理防止内存泄漏
-_RESULT_TTL = 300  # 5 分钟
+_RESULT_TTL = 150  # 2.5 分钟
 
 # 任务队列最大积压量，超过此值拒绝新任务
 _MAX_PENDING = 64
@@ -26,7 +26,6 @@ class TaskManager:
         self._cleaner = threading.Thread(target=self._cleanup_loop, daemon=True)
         self._cleaner.start()
 
-    # ─── 公开 API ────────────────────────────────────────────
 
     def submit(self, fn, *args, app=None, owner=None, **kwargs):
         """
@@ -106,8 +105,6 @@ class TaskManager:
         elif info["status"] == "error":
             resp["error"] = info["error"]
         return resp
-
-    # ─── 内部方法 ────────────────────────────────────────────
 
     def _cleanup_loop(self):
         """定时清理已完成或失败的过期任务"""

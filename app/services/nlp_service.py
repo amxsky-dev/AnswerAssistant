@@ -52,17 +52,24 @@ class NLPService:
         "logic": {
             "name": "逻辑反转",
             "words": {
-                '不', '非', '除了', '错误', '正确', '属于', '不属于', '必须', '存在', '不存在','不包含','没有',
-                '符合', '不符合', '不是', '一定', '否定', '无关', '增加', '减少', '上升', '下降',
-                '加速', '减速', '大于', '小于', '等于','不等于', '大于等于', '小于等于',  '正数',
-                '负数', '正相关', '负相关', '正电荷','不得','内部', '外部','主动', '被动','正', '负',
-                '负电荷', '吸引', '排斥', '引力', '斥力', '正极', '负极', '阳极', '阴极', '正反馈', '负反馈',
-                '高温', '低温', '干燥', '潮湿', '优点', '缺点', '成功', '失败', '安全', '危险',
-                '主观', '客观', '褒义', '贬义', '同义', '反义', '肯定', '疑问', '反问', '正反应', '逆反应',
-                '主语', '宾语', '唯物主义', '唯心主义', '酸性', '碱性', '溶解', '沉淀', '吸热', '放热',
+                '不', '非', '除了', '错误', '不属于', '不存在', '不包含', '没有', '不是', 
+                '不符合', '否定', '无关', '不得', '不可', '不能', '未必',
+                '大于', '小于', '等于', '不等于', '至少', '至多'
             },
+            "antonyms": [
+                ('大', '小'), ('长', '短'), ('快', '慢'), ('高', '矮'), ('胖', '瘦'), ('美', '丑'), ('新', '旧'), ('冷', '热'), ('硬', '软'), ('轻', '重'), ('强', '弱'), ('富', '穷'), ('聪明', '愚蠢'), ('勇敢', '胆怯'), ('干净', '肮脏'), ('安静', '喧闹'),
+                ('增加', '减少'), ('上升', '下降'), ('加速', '减速'), ('正数', '负数'),('来', '去'), ('进', '出'), ('开', '关'), ('推', '拉'), ('买', '卖'), ('借', '还'), ('开始', '结束'), ('出现', '消失'), ('前进', '后退'), ('向左', '向右'), ('输入', '输出'),
+                ('正相关', '负相关'), ('正电荷', '负电荷'), ('内部', '外部'), ('主动', '被动'),('前', '后'), ('左', '右'), ('上', '下'), ('里', '外') ,('过去', '未来'), ('白天', '黑夜'), ('起点', '终点'), ('原因', '结果'), ('整体', '部分'), ('一般', '特殊'), 
+                ('绝对', '相对'), ('抽象', '具体'),('正', '负'), ('吸引', '排斥'), ('引力', '斥力'), ('正极', '负极'),('阳极', '阴极'), ('正反馈', '负反馈'), ('高温', '低温'), ('干燥', '潮湿'),('优点', '缺点'), ('成功', '失败'), ('安全', '危险'), ('主观', '客观'),
+                ('褒义', '贬义'), ('同义', '反义'), ('肯定', '疑问'), ('反问', '陈述'),('正反应', '逆反应'), ('主语', '宾语'), ('唯物主义', '唯心主义'), ('酸性', '碱性'), ('溶解', '沉淀'), ('吸热', '放热'),
+                ('分子', '分母'), ('奇数', '偶数'), ('充分', '必要'), ('最大值', '最小值'),('递增', '递减'), ('开区间', '闭区间'), ('有理数', '无理数'), ('资本主义', '社会主义'), ('理论', '实践'), ('宏观', '微观'),('动态', '静态'), ('必然', '偶然'),
+                ('实像', '虚像'), ('串联', '并联'), ('超重', '失重'), ('波峰', '波谷'),('入射', '反射'), ('动力', '阻力'), ('氧化', '还原'), ('有机物', '无机物'),
+                ('电解质', '非电解质'), ('取代', '加成'), ('饱和', '不饱和'), ('离子键', '共价键'),('显性', '隐性'), ('有氧', '无氧'), ('分裂', '分化'), ('同化', '异化'),
+                ('基因型', '表现型'), ('自养', '异养'), ('原核', '真核'),('经度', '纬度'), ('冷锋', '暖锋'), ('气旋', '反气旋'), ('上游', '下游'),('内力', '外力'), ('迎风坡', '背风坡'), ('民主', '专制'), ('革命', '改革'),('中央', '地方')
+            ],
             "missing_penalty": 0.4,
-            "redundant_penalty": 0.2
+            "redundant_penalty": 0.2,
+            "antonym_penalty": 0.6  
         },
         "format": {
             "name": "题型限制",
@@ -113,10 +120,13 @@ class NLPService:
         """将逻辑词同步到 jieba，防止被切碎"""
         count = 0
         for cat in self.CATEGORY_CONFIG.values():
-            for word in cat['words']:
-                # 设定高词频 2000，确保原子化不被切分
+            for word in cat.get('words', []):
                 jieba.add_word(word, freq=2000, tag='nz')
                 count += 1
+            for pair in cat.get('antonyms', []):
+                jieba.add_word(pair[0], freq=2000, tag='nz')
+                jieba.add_word(pair[1], freq=2000, tag='nz')
+                count += 2
         print(f"[NLPService] 已锁定 {count} 个逻辑原子词，防止分词切碎")
 
     def _load_stopwords(self):
@@ -461,31 +471,37 @@ class NLPService:
         :param original_score: 向量匹配的原始得分 (0.0 - 1.0)
         :return: 修正后的最终得分
         """
-        # 1. 强制 1.0 逻辑保持不变 (如果是精确匹配，无需校验)
-        if original_score >= 0.95:
-            return original_score
         # --- A. 准备数据 ---
-        # 使用 lcut 得到列表，转为 set 方便计算交集
-        query_words = set(jieba.lcut(user_query))
-        candidate_words = set(jieba.lcut(candidate_question))
+        query_words = set(jieba.lcut_for_search(user_query))
+        candidate_words = set(jieba.lcut_for_search(candidate_question))
         # --- B. 定义分层级惩罚配置 ---
         category_config = self.CATEGORY_CONFIG
         total_penalty = 0.0
         # --- C. 遍历配置进行校验 ---
         for cat_key, config in category_config.items():
-            target_words = config["words"]
+            target_words = config.get("words", [])
             # 检查每一个敏感词
             for word in target_words:
-                # 场景 1: 缺失惩罚 (用户有，题库无)
                 if word in query_words and word not in candidate_words:
                     penalty = config["missing_penalty"]
                     total_penalty += penalty
                     print(f"[{config['name']}] 属性缺失: 用户要求[{word}] -> 扣分 {penalty}")
-                # 场景 2: 冗余惩罚 (用户无，题库有)
                 elif word not in query_words and word in candidate_words:
                     penalty = config["redundant_penalty"]
                     total_penalty += penalty
                     print(f"[{config['name']}] 属性冗余: 题库包含[{word}] -> 扣分 {penalty}")
+                    
+            # 检查互斥反义词对
+            antonyms = config.get("antonyms", [])
+            for w1, w2 in antonyms:
+                if w1 in candidate_words and w2 in query_words and w2 not in candidate_words:
+                    penalty = config.get("antonym_penalty", 0.6)
+                    total_penalty += penalty
+                    print(f"[{config['name']}] 反义词冲突: 题库有[{w1}]但用户查[{w2}] -> 扣分 {penalty}")
+                elif w2 in candidate_words and w1 in query_words and w1 not in candidate_words:
+                    penalty = config.get("antonym_penalty", 0.6)
+                    total_penalty += penalty
+                    print(f"[{config['name']}] 反义词冲突: 题库有[{w2}]但用户查[{w1}] -> 扣分 {penalty}")
         # --- D. 关键词重合度 (覆盖率) ---
         intersection = query_words & candidate_words
         if len(query_words) > 0:
@@ -507,8 +523,8 @@ class NLPService:
         if not self._bm25_doc_lens or self._bm25_avgdl == 0:
             return []
             
-        scores = {}  # {doc_idx: score}
-        for q in set(query_tokens):  # 去重避免重复累加
+        scores = {}  # 每个文档的总 BM25 分数
+        for q in set(query_tokens):  # 去重
             if q not in self._bm25_inverted:
                 continue
             idf = self._bm25_idf.get(q, 0)
@@ -552,7 +568,7 @@ class NLPService:
         # 1. 解析查询词
         query_tokens = self.tokenize(query_text)
         std_query = "".join(query_tokens)
-        
+
         # 快速路径：O(1) 精确匹配，跳过全部向量与 BM25 计算
         if std_query in self._std_q_map:
             return self._corpus_data[self._std_q_map[std_query]], 1.0
@@ -642,7 +658,7 @@ class NLPService:
         N = len(self._corpus_data)
         if N > 0:
             self._bm25_avgdl = ((self._bm25_avgdl * (N - 1)) + doc_len) / N
-        
+
         # 同步精确匹配哈希表
         sq = new_metadata.get('std_q')
         if sq:

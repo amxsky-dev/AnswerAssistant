@@ -11,9 +11,9 @@ from app.models import User, VerificationCode
 
 auth_bp = Blueprint('auth', __name__)
 
-# 用户名规则：仅允许中文、英文、数字、下划线，大小写敏感
+
 _USERNAME_RE = re.compile(r'^[\u4e00-\u9fa5a-zA-Z0-9_]+$')
-# 邮箱简单规则验证
+
 _EMAIL_RE = re.compile(r'^\S+@\S+\.\S+$')
 
 def verify_turnstile(token):
@@ -43,8 +43,6 @@ def verify_turnstile(token):
         result = response.json()
         return result.get('success', False)
     except Exception as e:
-        # 如果网络请求失败，为避免阻断用户，通常可根据业务需求选择通过或拦截。
-        # 此处选择保守拦截，需记录日志。
         print(f"Turnstile verify error: {e}")
         return False
 
@@ -62,12 +60,12 @@ def send_code():
     """发送邮箱验证码API"""
     data = request.get_json() or {}
     email = data.get('email', '').strip()
-    purpose = data.get('purpose', 'verify') # 默认为注册绑定验证
+    purpose = data.get('purpose', 'verify')
     
     if not _EMAIL_RE.match(email):
         return jsonify({'success': False, 'message': '邮箱格式不正确'}), 400
         
-    # 频率限制：检查最近60秒是否发送过
+
     one_minute_ago = datetime.utcnow() - timedelta(seconds=60)
     recent_code = VerificationCode.query.filter(
         VerificationCode.email == email,
@@ -77,10 +75,8 @@ def send_code():
     if recent_code:
         return jsonify({'success': False, 'message': '发送频繁，请 60 秒后再试'}), 429
         
-    # 生成 6 位纯数字验证码
     code = f"{random.randint(0, 999999):06d}"
     
-    # 根据用途定义邮件标题
     subject_map = {
         'verify': '账号注册与绑定验证码',
         'reset_password': '找回与重置密码验证码'
@@ -96,10 +92,9 @@ def send_code():
         print(f"Failed to send email: {e}")
         return jsonify({'success': False, 'message': '邮件发送失败，请稍后重试'}), 500
 
-    # 清理此邮箱旧的未使用的对应 purpose 的验证码
     VerificationCode.query.filter_by(email=email, purpose=purpose, is_used=False).delete()
 
-    # 记录到数据库
+
     expires_at = datetime.utcnow() + timedelta(minutes=5)
     new_code = VerificationCode(email=email, code=code, purpose=purpose, expires_at=expires_at)
     db.session.add(new_code)
@@ -165,7 +160,6 @@ def register():
         email = request.form.get('email', '').strip()
         email_code = request.form.get('email_code', '').strip()
 
-        # 校验链
         if len(username) < 3 or len(username) > 15:
             flash('用户名长度需在 3-15 个字符之间', 'error')
         elif not _USERNAME_RE.match(username):
@@ -177,7 +171,6 @@ def register():
         elif User.query.filter_by(username=username).first():
             flash('用户名已被注册', 'error')
         else:
-            # 邮箱验证逻辑
             if email:
                 if not _EMAIL_RE.match(email):
                     flash('邮箱格式不正确', 'error')
@@ -193,7 +186,6 @@ def register():
                 if not vc or vc.expires_at < datetime.utcnow():
                     flash('邮箱验证码错误或已过期', 'error')
                     return render_template('register.html', turnstile_site_key=site_key)
-                # 标记使用
                 vc.is_used = True
 
             try:
@@ -262,7 +254,7 @@ def profile():
     if request.method == 'POST':
         action = request.form.get('action')
         
-        # === 动作：绑定/换绑邮箱 ===
+        # === 绑定/换绑邮箱 ===
         if action == 'bind_email':
             new_email = request.form.get('email', '').strip()
             code = request.form.get('email_code', '').strip()
@@ -285,7 +277,7 @@ def profile():
                     db.session.commit()
                     flash('邮箱绑定成功！', 'success')
 
-        # === 动作：修改密码 ===
+        # === 修改密码 ===
         elif action == 'change_password':
             old_password = request.form.get('old_password', '')
             new_password = request.form.get('new_password', '')

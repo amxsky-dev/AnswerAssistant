@@ -7,7 +7,8 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/idiom.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/idiom.css') }}">
+  <script src="{{ asset_url('js/security.js') }}"></script>
 </head>
 <body class="min-h-screen relative text-gray-800 pb-10" data-idiom-id="{{ idiom_id }}">
 
@@ -36,7 +37,7 @@
                 <!-- 顶部卷边 -->
                 <div class="scroll-top-edge"></div>
                 
-                <div class="p-6 md:p-8 flex flex-col items-center">
+                <div class="p-4 md:p-8 flex flex-col items-center">
                     <!-- 拼音栏 -->
                     <div id="pinyin-display" class="pinyin-box px-6 py-2 mb-6 rounded-md bg-white/50 text-sm md:text-base">
                         zhì shǒu kě rè
@@ -74,11 +75,11 @@
                 <!-- 对应的文本渲染区 -->
                 <div class="min-h-[150px]">
                     <!-- 释义 -->
-                    <div id="tab-explanation" class="tab-content text-gray-800 leading-relaxed text-justify tracking-wide text-2xl"></div>
+                    <div id="tab-explanation" class="tab-content text-gray-800 leading-relaxed text-justify tracking-wide text-lg md:text-2xl"></div>
                     <!-- 出处 -->
-                    <div id="tab-derivation" class="tab-content text-gray-800 leading-relaxed text-justify tracking-wide text-2xl hidden"></div>
+                    <div id="tab-derivation" class="tab-content text-gray-800 leading-relaxed text-justify tracking-wide text-lg md:text-2xl hidden"></div>
                     <!-- 造句 -->
-                    <div id="tab-example" class="tab-content text-gray-800 leading-relaxed text-justify tracking-wide text-2xl hidden"></div>
+                    <div id="tab-example" class="tab-content text-gray-800 leading-relaxed text-justify tracking-wide text-lg md:text-2xl hidden"></div>
                 </div>
             </div>
 

@@ -8,11 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preload" href="{{ url_for('static', filename='css/auth.css') }}" as="style">
+    <link rel="preload" href="{{ asset_url('css/auth.css') }}" as="style">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
-    <!-- Cloudflare Turnstile script -->
+    <link rel="stylesheet" href="{{ asset_url('css/auth.css') }}">
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     <style>
         #intro-video-container {
@@ -59,10 +58,10 @@
             border-color: rgba(255, 255, 255, 0.8);
         }
     </style>
+  <script src="{{ asset_url('js/security.js') }}"></script>
 </head>
 
 <body>
-    <!-- 开场视频遮罩 -->
     <div id="intro-video-container">
         <video id="intro-video" autoplay muted playsinline>
             <source src="{{ url_for('static', filename='img/1.mp4') }}" type="video/mp4">
@@ -138,7 +137,6 @@
                 if (isHidden) return;
                 isHidden = true;
 
-                // 渐隐过渡优化体验
                 videoContainer.style.transition = 'opacity 0.5s ease';
                 videoContainer.style.opacity = '0';
 
@@ -148,22 +146,19 @@
                 }, 500);
             }
 
-            // 1. 立即绑定点击事件，确保跳过按钮第一时间可用
+
             if (skipBtn) {
                 skipBtn.addEventListener('click', hideVideo);
             }
 
             if (video) {
-                // 2. 播放完毕自动隐藏
                 video.addEventListener('ended', hideVideo);
 
-                // 3. 视频加载或播放出错时，立即自动跳过，防止卡在黑屏
                 video.addEventListener('error', function () {
                     console.warn('视频加载出错，自动跳过');
                     hideVideo();
                 });
 
-                // 4. 处理部分浏览器拦截自动播放的情况
                 const playPromise = video.play();
                 if (playPromise !== undefined) {
                     playPromise.catch(error => {
@@ -173,8 +168,7 @@
                 }
             }
 
-            // 5. 安全兜底：如果 6.5 秒内视频既没有播放完，也没有被手动跳过，则强制隐藏（应对极慢网络或挂起状态）
-            setTimeout(hideVideo, 6500);
+            setTimeout(hideVideo, 7000);
         })();
     </script>
 </body>

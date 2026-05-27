@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>单词消消乐</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/word_match.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/word_match.css') }}">
     
+  <script src="{{ asset_url('js/security.js') }}"></script>
 </head>
 <body>
     <div id="sakura-container"></div>
@@ -129,7 +130,7 @@
         </div>
     </div>
 <script src="https://registry.npmmirror.com/page-agent/1.6.2/files/dist/iife/page-agent.demo.js" crossorigin="true"></script>
-    <script src="{{ url_for('static', filename='js/word_match.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/ui-effects.js') }}"></script>
+    <script src="{{ asset_url('js/word_match.js') }}"></script>
+    <script src="{{ asset_url('js/ui-effects.js') }}"></script>
 </body>
 </html>

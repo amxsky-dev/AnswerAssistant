@@ -14,7 +14,7 @@ const TaskPoller = {
      */
     async poll(taskId, opts = {}) {
         const initInterval = opts.initInterval || 800;
-        const maxInterval = opts.maxInterval || 6000;
+        const maxInterval = opts.maxInterval || 5000;
         const timeout = opts.timeout || 80000;
         const start = Date.now();
         let interval = initInterval;

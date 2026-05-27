@@ -7,12 +7,11 @@
   <title>公式手册 - 智能答题助手</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="preload" href="{{ url_for('static', filename='js/formulas.js') }}" as="script">
+  <link rel="preload" href="{{ asset_url('js/formulas.js') }}" as="script">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
-  <!-- Gemini 搜索框组件样式 -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/gemini-search.css') }}" />
+  <link rel="stylesheet" href="{{ asset_url('css/style.css') }}" />
+  <link rel="stylesheet" href="{{ asset_url('css/gemini-search.css') }}" />
 
   <script>
     // 配置 MathJax
@@ -102,13 +101,52 @@
       box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
     }
 
-    /* 隐藏加载状态 */
     .loading-spinner {
       display: flex;
       justify-content: center;
       padding: 40px;
     }
+    
+    @media (max-width: 768px) {
+      .nav-pills .nav-link {
+        padding: 8px 15px;
+        font-size: 0.95rem;
+      }
+      #formulaTabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        border-radius: 12px !important;
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      #formulaTabs::-webkit-scrollbar {
+        display: none;
+      }
+      .ai-action-btn {
+        flex: 1;
+        padding: 8px 2px !important;
+        font-size: 0.8rem;
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        border-radius: 12px !important;
+        white-space: normal;
+        line-height: 1.2;
+      }
+      .ai-action-btn i {
+        margin-right: 0 !important;
+        margin-bottom: 4px;
+        font-size: 1.2rem;
+      }
+      .modal-body-latex {
+        font-size: 1.2em;
+        padding: 10px;
+      }
+    }
   </style>
+  <script src="{{ asset_url('js/security.js') }}"></script>
 </head>
 
 <body class="bg-light">
@@ -124,15 +162,13 @@
     </div>
   </nav>
 
-  <div class="container py-5 mt-5">
+  <div class="container py-3 py-md-5 mt-5">
     <div class="row justify-content-center">
       <div class="col-lg-10">
         <!-- 标题区 -->
         <div class="text-center mb-5 slide-in">
           <h1 class="fw-bold gradient-text">知识库中心</h1>
           <p class="text-muted">查阅常用的公式</p>
-
-          <!-- Gemini 风格搜索框  -->
           <div class="mt-4 mx-auto" style="max-width: 680px">
             {% set search_placeholder = "搜索公式名称，例如 '勾股定理'..." %}
             {% set search_input_id = "searchInput" %} {% set show_ai_button =
@@ -210,10 +246,10 @@
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="{{ url_for('static', filename='js/ui-effects.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/gemini-search.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/poll-helper.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/formulas.js') }}"></script>
+  <script src="{{ asset_url('js/ui-effects.js') }}"></script>
+  <script src="{{ asset_url('js/gemini-search.js') }}"></script>
+  <script src="{{ asset_url('js/poll-helper.js') }}"></script>
+  <script src="{{ asset_url('js/formulas.js') }}"></script>
 
   <!-- 详情模态框 -->
   <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
@@ -242,7 +278,7 @@
           </ul>
         </div>
 
-        <div class="modal-body p-4 tab-content">
+        <div class="modal-body p-3 p-md-4 tab-content">
           <!-- Tab 1: 基础信息 -->
           <div class="tab-pane fade show active" id="basic-pane" role="tabpanel" tabindex="0">
             <div class="d-flex align-items-center mb-3">
@@ -283,13 +319,13 @@
           <!-- Tab 2: 智能助教 -->
           <div class="tab-pane fade" id="ai-pane" role="tabpanel" tabindex="0">
             <div class="d-flex gap-2 mb-3">
-              <button class="btn btn-outline-primary rounded-pill" onclick="FormulaManager.askAI('explain')">
+              <button class="btn btn-outline-primary rounded-pill ai-action-btn" onclick="FormulaManager.askAI('explain')">
                 <i class="fas fa-chalkboard-teacher me-1"></i> 智能讲解
               </button>
-              <button class="btn btn-outline-success rounded-pill" onclick="FormulaManager.askAI('example')">
+              <button class="btn btn-outline-success rounded-pill ai-action-btn" onclick="FormulaManager.askAI('example')">
                 <i class="fas fa-pencil-alt me-1"></i> 智能例题
               </button>
-              <a href="#" target="_blank" class="btn btn-outline-danger rounded-pill" id="videoLinkBtn">
+              <a href="#" target="_blank" class="btn btn-outline-danger rounded-pill ai-action-btn" id="videoLinkBtn">
                 <i class="fab fa-youtube me-1"></i> 视频讲解
               </a>
             </div>

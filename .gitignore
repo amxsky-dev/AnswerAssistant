@@ -29,9 +29,6 @@ findings.md
 # ===================== 部署相关 =====================
 cloudflared.exe
 config.yml
-start_*.bat
-register_autostart.bat
-stop_all.bat
 .venv/
 node_modules/
 dist/

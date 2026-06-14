@@ -82,7 +82,7 @@ if __name__ == '__main__':
         
         print(" 服务器启动中 (Waitress, 8线程)...")
         print(" 地址: http://0.0.0.0:5000")
-        print(" 外网: https://amxsvip.site")
+        print(" 外网: (如果您配置了内网穿透或公网IP，请访问相应域名)")
         print(f" 日志: {LOG_DIR}")
         
         serve(app, host='0.0.0.0', port=5000, threads=8)

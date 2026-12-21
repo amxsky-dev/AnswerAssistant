@@ -14,8 +14,11 @@ instance/
 .pytest_cache/
 # IDE/编辑器配置
 .idea/
+.agent/
 # 自定义缓存/配置
 .lingma/
+# 图谱分析产物（非运行文件）
+graphify-out/
 # 数据目录（任意位置的 data 文件夹）
 img/
 # 日志目录

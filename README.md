@@ -10,7 +10,7 @@
 - **Python 3.10+** (建议使用虚拟环境)
 - **Node.js** (用于前端 JS/CSS 的混淆与打包)
 - **Git** (用于版本控制)
-- **Cloudflared** (可选，用于外网穿透部署，项目内已包含相关配置脚本)
+- **Cloudflared** (可选，用于外网穿透部署；项目内已包含启动脚本，但 `cloudflared.exe` 需自行从 Cloudflare 官网下载)
 - *推荐：如果需要 GPU 加速，请确保已经安装 NVIDIA 显卡驱动及对应的 CUDA 环境。*
 ---
 
@@ -20,9 +20,17 @@
 在正式安装运行环境前，请先确保项目根目录下的各个配置文件已填写完毕：
 
 1. **填写 `.env` 内容（环境变量）**：
-   - `DASHSCOPE_API_KEY`: 填入你的阿里云大模型 API Key。
-   - `CF_TURNSTILE_SITE_KEY` / `CF_TURNSTILE_SECRET_KEY`: 填入 Cloudflare 验证码相关的密钥（可选）。
-   - `MAIL_USERNAME` / `MAIL_PASSWORD`: 填入用于发送验证码的邮箱及 SMTP 授权码。
+   - 仓库中提供的是模板 `.env.example`。首次部署请先复制一份并命名为 `.env`：
+     ```bash
+     # Windows
+     copy .env.example .env
+     # Linux / Mac
+     cp .env.example .env
+     ```
+   - `DASHSCOPE_API_KEY`（**必填**）: 填入你的阿里云百炼大模型 API Key，不填则 AI 答题、作文批改、视觉搜题等功能全部不可用。
+   - `CF_TURNSTILE_SITE_KEY` / `CF_TURNSTILE_SECRET_KEY`: 填入 Cloudflare 验证码相关的密钥（可选，留空则不使用验证码）。
+   - `MAIL_USERNAME` / `MAIL_PASSWORD`: 填入用于发送验证码的邮箱及 SMTP 授权码（可选，不使用注册验证/找回密码可留空）。
+   - ⚠️ `.env` 内含密钥，已被 `.gitignore` 忽略，**千万不要提交到仓库**。
 
 2. **填写 `config.yml` 内容（【可选操作】外网域名与穿透配置）**：
    - **注意**：如果你只需在本地电脑上自己使用，**请直接跳过此步骤**。
@@ -61,6 +69,20 @@
      ```
    - **作用说明**：上述构建命令会自动读取 `app/static/js` 和 `css` 中的可读源码，经过高强度混淆和压缩后，将成品统一输出到 `dist` 文件夹供网页实际调用。
    - ⚠️ **开发注意事项**：未来每次当你修改了原始的 JS 或 CSS 代码后，都**必须重新执行一次 `npm run build`**，刷新浏览器后新代码才会生效。
+
+3. **【重要】从仓库克隆后必须知道的事**
+   以下目录/文件属于**可下载或可生成资源，未纳入 Git 仓库**，需按上述步骤在本地生成，请勿在仓库中寻找：
+   | 资源 | 说明 | 如何获得 |
+   |---|---|---|
+   | `.env` | 密钥配置 | 复制 `.env.example` 后填写（见 3.1） |
+   | `app/static/dist/` | 混淆压缩后的前端代码 | 执行 `npm install && npm run build` 生成 |
+   | `.venv/` | Python 虚拟环境 | 执行 `python -m venv .venv` 创建 |
+   | `node_modules/` | Node 依赖 | 执行 `npm install` 安装 |
+   | `model_cache_qwen/` | NLP 离线模型（约数 GB） | 首次启动时自动从 HuggingFace 下载 |
+   | `cloudflared.exe` | 内网穿透工具 | 仅外网部署需要，请自行从 Cloudflare 官网下载 |
+   | `config.yml` | 穿透域名配置 | 仅外网部署需要，自行创建（见 3.1 第 2 点） |
+   - ⚠️ **生产部署务必先构建**：`serve.py`（生产入口）以非调试模式运行，页面加载的是 `dist` 目录下的代码。若跳过 `npm run build`，会出现页面样式/脚本全部 404。开发模式 `run.py` 则直接读取原始 `static/js`、`static/css`。
+   - ⚠️ **首次启动需联网**：NLP 引擎首次运行会从 HuggingFace 下载模型（约数 GB），下载完成后缓存到 `model_cache_qwen/`，之后即可离线秒开。若服务器无法访问 HuggingFace，请提前准备好模型文件放到该目录。
 ---
 
 ## 4. 启动与运行

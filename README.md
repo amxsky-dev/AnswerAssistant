@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./docs/images/banner.png" alt="智能答题助手 AnswerAssistant" width="100%" />
+</p>
+
 # 智能答题助手使用说明手册
 
 [![CI](https://github.com/sky666svip-beep/AnswerAssistant/actions/workflows/ci.yml/badge.svg)](https://github.com/sky666svip-beep/AnswerAssistant/actions/workflows/ci.yml)
@@ -6,6 +10,12 @@
 
 ## 1. 项目简介
 “智能答题助手”是一个基于 Flask 框架和 AI 大模型构建的智能学习系统。它结合了本地 NLP 向量检索（SentenceTransformer）与云端大语言模型（阿里百炼 DashScope），支持题库的高效搜索、智能解答分析、以及包括语数外等多学科功能。
+
+### 核心功能全景
+![核心功能模块全景图](./docs/images/features.png)
+
+### 系统架构与混合检索流程
+![系统架构与多级混合检索流程图](./docs/images/architecture.png)
 
 ---
 

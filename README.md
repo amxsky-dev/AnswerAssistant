@@ -4,7 +4,7 @@
 
 # 智能答题助手使用说明手册
 
-[![CI](https://github.com/sky666svip-beep/AnswerAssistant/actions/workflows/ci.yml/badge.svg)](https://github.com/sky666svip-beep/AnswerAssistant/actions/workflows/ci.yml)
+[![CI](https://github.com/amxsky-dev/AnswerAssistant/actions/workflows/ci.yml/badge.svg)](https://github.com/amxsky-dev/AnswerAssistant/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
@@ -16,6 +16,21 @@
 
 ### 系统架构与混合检索流程
 ![系统架构与多级混合检索流程图](./docs/images/architecture.png)
+
+### 实机配图（本地运行实拍）
+以下截图均来自 `http://127.0.0.1:5000` 实机运行页面，展示核心功能的真实交互效果：
+
+| 首页 · 智能搜题入口 | 实战搜题 · 混合检索与答案生成 |
+|---|---|
+| ![首页实机截图](./docs/images/screenshot-home.png) | ![搜题结果实机截图](./docs/images/screenshot-answer.png) |
+
+| 作文智能批改 · 评分与改进建议 | 知识库中心 · 公式检索与 LaTeX 渲染 |
+|---|---|
+| ![作文批改实机截图](./docs/images/screenshot-essay.png) | ![公式手册实机截图](./docs/images/screenshot-formulas.png) |
+
+| 智能模拟考试 · 个性化组卷 | 科学计算器 |
+|---|---|
+| ![模拟考试实机截图](./docs/images/screenshot-simulation.png) | ![计算器实机截图](./docs/images/screenshot-calculator.png) |
 
 ---
 
@@ -41,7 +56,8 @@
      # Linux / Mac
      cp .env.example .env
      ```
-   - `DASHSCOPE_API_KEY`（**必填**）: 填入你的阿里云百炼大模型 API Key，不填则 AI 答题、作文批改、视觉搜题等功能全部不可用。
+   - `DASHSCOPE_API_KEY`（**必填**）: 填入大模型 API Key，不填则 AI 答题、作文批改、视觉搜题等功能全部不可用。
+   - `LLM_BASE_URL` / `LLM_MODEL`（可选）: 兼容 OpenAI `/v1/chat/completions` 协议的接口地址与模型名，默认使用阿里云百炼（`https://dashscope.aliyuncs.com/compatible-mode/v1`、`qwen3.6-flash`）；接入第三方 OpenAI 兼容模型时在此配置即可，`.env` 中的值优先于系统环境变量。
    - `CF_TURNSTILE_SITE_KEY` / `CF_TURNSTILE_SECRET_KEY`: 填入 Cloudflare 验证码相关的密钥（可选，留空则不使用验证码）。
    - `MAIL_USERNAME` / `MAIL_PASSWORD`: 填入用于发送验证码的邮箱及 SMTP 授权码（可选，不使用注册验证/找回密码可留空）。
    - ⚠️ `.env` 内含密钥，已被 `.gitignore` 忽略，**千万不要提交到仓库**。
